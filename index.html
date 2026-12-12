@@ -27,6 +27,7 @@
     }
 
     * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
     body {
       margin: 0;
       background: var(--canvas);
@@ -91,6 +92,9 @@
     .scan-symbol { width: 52px; height: 52px; border: 1px solid #d5e4d8; color: var(--green); background: #edf5ef; border-radius: 15px; display: grid; place-items: center; font-size: 25px; margin-bottom: 12px; }
     .scanner-placeholder strong { font: 700 13px Manrope, sans-serif; }
     .scanner-placeholder span { color: var(--muted); font-size: 11px; max-width: 235px; line-height: 1.5; margin-top: 6px; }
+    .worker-qr-actions { display: flex; gap: 8px; margin: 0 0 13px; }
+    .worker-qr-actions select { flex: 1; min-width: 0; font-size: 11px; }
+    .worker-qr-actions .button { white-space: nowrap; }
     .button { border: 0; border-radius: 8px; padding: 10px 13px; font-weight: 700; font-size: 12px; transition: .15s; }
     .button-primary { background: var(--green); color: #fff; }
     .button-primary:hover { background: #174936; }
@@ -128,12 +132,13 @@
     .toolbar { display: flex; gap: 9px; align-items: center; }
     .toolbar input { padding: 9px 11px; font-size: 11px; }
     .employees-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(245px, 1fr)); gap: 13px; }
-    .employee-card { display: flex; align-items: center; gap: 13px; border: 1px solid var(--line); border-radius: 11px; padding: 14px; background: #fff; }
+    .employee-card { display: flex; align-items: center; gap: 13px; border: 1px solid var(--line); border-radius: 11px; padding: 14px; background: #fff; flex-wrap: wrap; }
     .employee-card .avatar { width: 38px; height: 38px; flex: 0 0 38px; font-size: 12px; }
     .employee-info { min-width: 0; flex: 1; }
     .employee-info strong { display: block; font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
     .employee-info span { display: block; color: var(--muted); font-size: 10px; margin-top: 4px; }
-    .employee-actions { display: flex; gap: 4px; }
+    .employee-actions { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin-left: auto; }
+    .show-qr-button { white-space: nowrap; font-size: 10px; padding: 8px 9px; }
     .icon-button { border: 0; background: transparent; color: var(--green); border-radius: 7px; padding: 7px; }
     .icon-button:hover { background: #edf4ee; }
     .icon-button.delete { color: var(--red); }
@@ -160,6 +165,38 @@
     .report-controls .field { margin: 0; }
     .report-controls input { padding: 9px 11px; }
     .report-summary { margin: 18px 0; color: var(--muted); font-size: 12px; }
+    .auth-screen {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: radial-gradient(ellipse at 50% 0%, #e8f1e9 0, var(--canvas) 58%);
+    }
+    .auth-card {
+      width: min(100%, 410px);
+      padding: 34px;
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 17px;
+      box-shadow: 0 18px 55px rgba(27, 46, 37, .1);
+    }
+    .auth-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 27px; }
+    .auth-card h1 { font-size: 24px; letter-spacing: -.7px; }
+    .auth-card .subtitle { line-height: 1.6; margin-bottom: 22px; }
+    .auth-card .field { margin-bottom: 15px; }
+    .auth-card .field input { width: 100%; }
+    .auth-submit { width: 100%; margin-top: 5px; padding: 12px; }
+    .auth-error { display: none; color: var(--red); font-size: 11px; margin: -3px 0 12px; }
+    .auth-error.show { display: block; }
+    .auth-note { color: #8a948e; font-size: 10px; line-height: 1.6; margin: 16px 0 0; }
+    .worker-screen { background: radial-gradient(ellipse at 50% 0%, #e8f1e9 0, var(--canvas) 58%); }
+    .worker-card { text-align: center; }
+    .worker-card .auth-brand { text-align: left; }
+    .worker-card h1 { font-size: 23px; }
+    .worker-qr { display: grid; place-items: center; min-height: 220px; margin: 18px 0; padding: 18px; border: 1px solid var(--line); border-radius: 12px; }
+    .worker-qr img, .worker-qr canvas { max-width: 100%; }
+    .logout-button { margin-top: 12px; color: #d3e1d9; border: 0; background: transparent; padding: 11px 12px; border-radius: 9px; text-align: left; font-size: 12px; }
+    .logout-button:hover { color: #fff; background: rgba(255,255,255,.12); }
     @media (max-width: 1000px) {
       .sidebar { width: 210px; flex-basis: 210px; }
       .dashboard-grid { grid-template-columns: minmax(285px, .8fr) minmax(370px, 1.2fr); gap: 12px; }
@@ -177,6 +214,8 @@
       .sidebar nav { display: flex; margin-left: auto; }
       .nav-button { width: auto; margin: 0; padding: 9px; font-size: 0; gap: 0; }
       .nav-icon { font-size: 17px; }
+      .logout-button { margin: 0; padding: 9px; font-size: 0; }
+      .logout-button::before { content: "↪"; font-size: 17px; }
       .main { padding: 24px 16px 35px; }
       .stats { grid-template-columns: repeat(2, 1fr); }
       .dashboard-grid { grid-template-columns: 1fr; }
@@ -193,11 +232,32 @@
       .table-tools input { flex: 1; }
       .form-grid { grid-template-columns: 1fr; gap: 0; }
       .field.full { grid-column: auto; }
+      .auth-card { padding: 26px 21px; }
     }
   </style>
 </head>
 <body>
-  <div class="shell">
+  <section class="auth-screen" id="auth-screen" hidden>
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-mark">E</div>
+        <div><div class="brand-name">Emanuel</div><div class="brand-sub">Control de asistencia</div></div>
+      </div>
+      <div class="eyebrow" id="auth-eyebrow">Acceso privado</div>
+      <h1 id="auth-title">Inicia sesión</h1>
+      <p class="subtitle" id="auth-description">Ingresa tus datos para administrar la asistencia de tu equipo.</p>
+      <form id="auth-form">
+        <div class="field"><label for="auth-email">Correo electrónico</label><input id="auth-email" name="email" type="email" autocomplete="email" maxlength="254" required placeholder="tu@correo.com"></div>
+        <div class="field" id="auth-username-field"><label for="auth-username">Usuario del administrador</label><input id="auth-username" name="username" autocomplete="username" minlength="3" maxlength="40" required placeholder="Tu usuario"></div>
+        <div class="field"><label for="auth-password">Contraseña</label><input id="auth-password" name="password" type="password" autocomplete="current-password" minlength="8" required placeholder="Mínimo 8 caracteres"></div>
+        <div class="field" id="auth-confirm-field" hidden><label for="auth-confirm">Confirmar contraseña</label><input id="auth-confirm" name="confirm" type="password" autocomplete="new-password" minlength="8" placeholder="Repite tu contraseña"></div>
+        <div class="auth-error" id="auth-error" role="alert"></div>
+        <button class="button button-primary auth-submit" id="auth-submit" type="submit">Iniciar sesión</button>
+      </form>
+      <p class="auth-note" id="auth-note">El correo se guarda en este navegador, pero no se verifica. El acceso es local y no se puede recuperar la contraseña olvidada.</p>
+    </div>
+  </section>
+  <div class="shell" id="app-shell" hidden>
     <aside class="sidebar">
       <div class="brand">
         <div class="brand-mark">E</div>
@@ -209,6 +269,7 @@
         <button class="nav-button" data-page="employees"><span class="nav-icon">♙</span>Trabajadores</button>
         <button class="nav-button" data-page="reports"><span class="nav-icon">▤</span>Reportes</button>
       </nav>
+      <button class="logout-button" id="logout-button" type="button" aria-label="Cerrar sesión">↪ &nbsp; Cerrar sesión</button>
       <div class="side-note"><strong>Asistencia QR</strong><br>Un registro simple y ordenado para tu equipo.</div>
     </aside>
 
@@ -234,6 +295,12 @@
           <section class="panel">
             <div class="panel-header">
               <div><h2>Marcar asistencia</h2><p class="panel-description">Escanea el código QR del trabajador</p></div>
+            </div>
+            <div class="worker-qr-actions">
+              <select id="dashboard-qr-employee" aria-label="Selecciona trabajador para mostrar su QR">
+                <option value="">Selecciona un trabajador</option>
+              </select>
+              <button id="dashboard-show-qr" class="button button-secondary" type="button" disabled>▦ &nbsp; Mostrar QR</button>
             </div>
             <div class="scanner-box">
               <div id="scanner-placeholder" class="scanner-placeholder">
@@ -316,6 +383,20 @@
     </main>
   </div>
 
+  <section class="auth-screen worker-screen" id="worker-screen" hidden>
+    <div class="auth-card worker-card">
+      <div class="auth-brand">
+        <div class="brand-mark">E</div>
+        <div><div class="brand-name">Emanuel</div><div class="brand-sub">Tu código de asistencia</div></div>
+      </div>
+      <div class="eyebrow">Acceso de trabajador</div>
+      <h1 id="worker-name"></h1>
+      <p class="subtitle" id="worker-details">Muestra este código al administrador para registrar tu asistencia.</p>
+      <div class="worker-qr" id="worker-qr"></div>
+      <button class="button button-secondary auth-submit" id="worker-logout-button" type="button">Cerrar sesión</button>
+    </div>
+  </section>
+
   <div class="notice" id="notice" role="status" aria-live="polite"></div>
   <div class="modal-backdrop" id="employee-modal" role="dialog" aria-modal="true" aria-labelledby="employee-modal-title">
     <div class="modal">
@@ -323,10 +404,14 @@
       <form id="employee-form">
         <div class="form-grid">
           <div class="field full"><label for="employee-name">Nombre completo *</label><input id="employee-name" required maxlength="80" placeholder="Ej. María López"></div>
+          <div class="field full"><label for="employee-email">Correo electrónico *</label><input id="employee-email" type="email" autocomplete="email" maxlength="254" required placeholder="persona@correo.com"></div>
+          <div class="field"><label for="employee-role">Tipo de acceso *</label><select id="employee-role" required><option value="worker">Empleado — solo su QR</option><option value="admin">Administrador — acceso completo</option></select></div>
+          <div class="field"><label for="employee-password">Contraseña inicial *</label><input id="employee-password" type="password" autocomplete="new-password" minlength="8" required placeholder="Mínimo 8 caracteres"></div>
           <div class="field"><label for="employee-area">Área o puesto</label><input id="employee-area" maxlength="60" placeholder="Ej. Costura"></div>
           <div class="field"><label for="employee-code">Código (opcional)</label><input id="employee-code" maxlength="24" placeholder="Se genera automáticamente"></div>
         </div>
-        <div class="modal-actions"><button type="button" class="button button-secondary" data-close="employee-modal">Cancelar</button><button type="submit" class="button button-primary">Guardar trabajador</button></div>
+        <p class="auth-note">El acceso se crea junto con la ficha. El administrador podrá usar el panel completo; el empleado verá únicamente su QR.</p>
+        <div class="modal-actions"><button type="button" class="button button-secondary" data-close="employee-modal">Cancelar</button><button type="submit" class="button button-primary">Guardar persona y acceso</button></div>
       </form>
     </div>
   </div>
@@ -336,18 +421,34 @@
       <div class="qr-content"><div id="qr-code"></div><strong id="qr-employee-name"></strong><p id="qr-employee-code"></p><button class="button button-secondary" id="print-qr">Imprimir código</button></div>
     </div>
   </div>
+  <div class="modal-backdrop" id="worker-access-modal" role="dialog" aria-modal="true" aria-labelledby="worker-access-title">
+    <div class="modal">
+      <div class="modal-heading"><div><h2 id="worker-access-title">Asignar acceso</h2><p class="panel-description" id="worker-access-description"></p></div><button class="close-button" data-close="worker-access-modal" aria-label="Cerrar">×</button></div>
+      <form id="worker-access-form">
+        <input id="worker-access-id" type="hidden">
+        <div class="field"><label for="worker-access-email">Correo electrónico *</label><input id="worker-access-email" type="email" autocomplete="email" maxlength="254" required placeholder="persona@correo.com"></div>
+        <div class="field"><label for="worker-access-role">Tipo de acceso *</label><select id="worker-access-role" required><option value="worker">Empleado — solo su QR</option><option value="admin">Administrador — acceso completo</option></select></div>
+        <div class="field"><label for="worker-access-password">Contraseña inicial *</label><input id="worker-access-password" type="password" autocomplete="new-password" minlength="8" placeholder="Mínimo 8 caracteres"></div>
+        <p class="auth-note" id="worker-access-note">El administrador podrá usar el panel completo; el empleado verá únicamente su QR.</p>
+        <div class="modal-actions"><button type="button" class="button button-secondary" data-close="worker-access-modal">Cancelar</button><button type="submit" class="button button-primary">Guardar acceso</button></div>
+      </form>
+    </div>
+  </div>
 
   <script>
     (function () {
       "use strict";
       const STORAGE_KEY = "emanuel-attendance-v1";
+      const AUTH_KEY = "emanuel-attendance-auth-v1";
+      const SESSION_KEY = "emanuel-attendance-session-v1";
       const $ = (selector) => document.querySelector(selector);
       const $$ = (selector) => Array.from(document.querySelectorAll(selector));
       const today = localDateKey(new Date());
-      let state = { employees: [], records: [] };
+      let state = { employees: [], records: [], accounts: [] };
       let scanner = null;
       let lastScanned = { code: "", at: 0 };
       let noticeTimer;
+      let activeSession = null;
 
       function localDateKey(date) {
         const year = date.getFullYear();
@@ -364,7 +465,14 @@
           if (!parsed || !Array.isArray(parsed.employees) || !Array.isArray(parsed.records)) {
             throw new Error("Los datos guardados no tienen el formato esperado.");
           }
-          state = parsed;
+          const accounts = Array.isArray(parsed.accounts) ? parsed.accounts : parsed.workerAccounts;
+          state = {
+            employees: parsed.employees,
+            records: parsed.records,
+            accounts: Array.isArray(accounts) ? accounts.map((account) => Object.assign({}, account, {
+              role: account.role === "admin" ? "admin" : "worker"
+            })) : []
+          };
         } catch (error) {
           showNotice("No se pudieron cargar los datos guardados: " + error.message, true);
         }
@@ -386,6 +494,124 @@
         notice.classList.add("show");
         clearTimeout(noticeTimer);
         noticeTimer = setTimeout(() => notice.classList.remove("show"), 3600);
+      }
+
+      function readAuthConfig() {
+        const saved = localStorage.getItem(AUTH_KEY);
+        if (!saved) return null;
+        const config = JSON.parse(saved);
+        if (!config || typeof config.username !== "string" || typeof config.salt !== "string" || typeof config.hash !== "string") {
+          throw new Error("La configuración de acceso guardada no es válida.");
+        }
+        return config;
+      }
+
+      function setAuthMode(isSetup, legacyUsernameRequired) {
+        $("#auth-eyebrow").textContent = isSetup ? "Primera configuración" : "Acceso privado";
+        $("#auth-title").textContent = isSetup ? "Crea tu acceso" : "Inicia sesión";
+        $("#auth-confirm-field").hidden = !isSetup;
+        $("#auth-confirm").required = isSetup;
+        $("#auth-username-field").hidden = !isSetup && !legacyUsernameRequired;
+        $("#auth-username").required = isSetup || Boolean(legacyUsernameRequired);
+        $("#auth-password").autocomplete = isSetup ? "new-password" : "current-password";
+        $("#auth-description").textContent = isSetup
+          ? "Crea el acceso de administrador. Después podrás asignar accesos a los trabajadores."
+          : "Inicia sesión con tu correo y contraseña. Cada trabajador verá únicamente su propio código QR.";
+        $("#auth-submit").textContent = isSetup ? "Crear acceso" : "Iniciar sesión";
+        $("#auth-error").classList.remove("show");
+      }
+
+      function showAuthError(message) {
+        const error = $("#auth-error");
+        error.textContent = message;
+        error.classList.add("show");
+      }
+
+      function showLogin() {
+        $("#app-shell").hidden = true;
+        $("#worker-screen").hidden = true;
+        $("#auth-screen").hidden = false;
+        $("#auth-form").reset();
+        if ($("#auth-username").required) $("#auth-username").focus();
+        else $("#auth-email").focus();
+      }
+
+      function showApp(userSession) {
+        activeSession = userSession;
+        $("#auth-screen").hidden = true;
+        $("#app-shell").hidden = userSession.role !== "admin";
+        $("#worker-screen").hidden = userSession.role !== "worker";
+        if (userSession.role === "worker") {
+          const employee = employeeById(userSession.employeeId);
+          if (!employee) {
+            showLogin();
+            showAuthError("La cuenta ya no está vinculada a un trabajador. Contacta al administrador.");
+            return;
+          }
+          $("#worker-name").textContent = employee.name;
+          $("#worker-details").textContent = employee.code + (employee.area ? " · " + employee.area : "") + " — Muestra este código al administrador para registrar tu asistencia.";
+          $("#worker-qr").innerHTML = "";
+          if (!window.QRCode) {
+            $("#worker-qr").textContent = "No se pudo cargar el generador de códigos QR.";
+            showNotice("No se pudo cargar el generador QR. Revisa tu conexión a internet.", true);
+          } else {
+            new QRCode($("#worker-qr"), { text: "ASISTENCIA:" + employee.id, width: 180, height: 180, colorDark: "#173e31", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.H });
+          }
+        }
+      }
+
+      async function hashPassword(password, salt) {
+        if (!window.crypto || !window.crypto.subtle || !window.TextEncoder) {
+          throw new Error("Tu navegador no permite proteger la contraseña en este origen. Abre la app desde localhost o HTTPS.");
+        }
+        const keyMaterial = await window.crypto.subtle.importKey(
+          "raw",
+          new TextEncoder().encode(password),
+          "PBKDF2",
+          false,
+          ["deriveBits"]
+        );
+        const bits = await window.crypto.subtle.deriveBits({
+          name: "PBKDF2",
+          salt: Uint8Array.from(salt.match(/.{2}/g), (byte) => parseInt(byte, 16)),
+          iterations: 210000,
+          hash: "SHA-256"
+        }, keyMaterial, 256);
+        return Array.from(new Uint8Array(bits), (byte) => byte.toString(16).padStart(2, "0")).join("");
+      }
+
+      function createPasswordSalt() {
+        const bytes = new Uint8Array(16);
+        window.crypto.getRandomValues(bytes);
+        return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+      }
+
+      async function initializeAuth() {
+        let config;
+        try {
+          config = readAuthConfig();
+        } catch (error) {
+          showLogin();
+          setAuthMode(false);
+          $("#auth-submit").disabled = true;
+          showAuthError("No se pudo leer la configuración de acceso: " + error.message);
+          return;
+        }
+        setAuthMode(!config, Boolean(config && !config.email));
+        const savedSession = sessionStorage.getItem(SESSION_KEY);
+        if (config && savedSession === "authenticated") {
+          showApp({ role: "admin" });
+        } else if (config && savedSession && (savedSession.indexOf("worker:") === 0 || savedSession.indexOf("admin:") === 0)) {
+          const sessionRole = savedSession.indexOf("admin:") === 0 ? "admin" : "worker";
+          const employeeId = savedSession.slice(sessionRole.length + 1);
+          if (state.accounts.some((account) => account.employeeId === employeeId && account.role === sessionRole)) {
+            showApp({ role: sessionRole, employeeId });
+          } else {
+            showLogin();
+          }
+        } else {
+          showLogin();
+        }
       }
 
       function escapeHtml(value) {
@@ -426,6 +652,7 @@
         $("#stat-exits").textContent = todayRecords.filter((record) => record.type === "salida").length;
         renderActivity();
         renderEmployees();
+        fillDashboardQrPeople();
         fillReportPeople();
         renderReport();
       }
@@ -456,15 +683,23 @@
           employee.area.toLocaleLowerCase("es-MX").includes(query)
         );
         $("#employee-count-label").textContent = state.employees.length + (state.employees.length === 1 ? " trabajador" : " trabajadores");
-        $("#employees-list").innerHTML = matching.map((employee) => `
-          <article class="employee-card">
-            <div class="avatar">${escapeHtml(initials(employee.name))}</div>
-            <div class="employee-info"><strong>${escapeHtml(employee.name)}</strong><span>${escapeHtml(employee.area || "Sin área")} · ${escapeHtml(employee.code)}</span></div>
-            <div class="employee-actions">
-              <button class="icon-button show-qr" data-id="${escapeHtml(employee.id)}" aria-label="Mostrar QR de ${escapeHtml(employee.name)}" title="Mostrar QR">▦</button>
-              <button class="icon-button delete delete-employee" data-id="${escapeHtml(employee.id)}" aria-label="Eliminar a ${escapeHtml(employee.name)}" title="Eliminar">×</button>
-            </div>
-          </article>`).join("");
+        $("#employees-list").innerHTML = matching.map((employee) => {
+          const account = state.accounts.find((item) => item.employeeId === employee.id);
+          const hasAccess = Boolean(account);
+          const accessLabel = account
+            ? (account.role === "admin" ? "Administrador" : "Empleado") + " · " + account.email
+            : "Sin acceso asignado";
+          return `
+            <article class="employee-card">
+              <div class="avatar">${escapeHtml(initials(employee.name))}</div>
+              <div class="employee-info"><strong>${escapeHtml(employee.name)}</strong><span>${escapeHtml(employee.area || "Sin área")} · ${escapeHtml(employee.code)}</span><span>${escapeHtml(accessLabel)}</span></div>
+              <div class="employee-actions">
+                <button class="button button-secondary show-qr show-qr-button" data-id="${escapeHtml(employee.id)}" aria-label="Mostrar QR de ${escapeHtml(employee.name)}" title="Mostrar QR">▦ &nbsp; Mostrar QR</button>
+                <button class="icon-button assign-access" data-id="${escapeHtml(employee.id)}" aria-label="${hasAccess ? "Editar" : "Asignar"} acceso de ${escapeHtml(employee.name)}" title="${hasAccess ? "Editar acceso" : "Asignar acceso"}">${hasAccess ? "✎" : "✉"}</button>
+                <button class="icon-button delete delete-employee" data-id="${escapeHtml(employee.id)}" aria-label="Eliminar a ${escapeHtml(employee.name)}" title="Eliminar">×</button>
+              </div>
+            </article>`;
+        }).join("");
         $("#employees-empty").hidden = matching.length > 0;
         $("#employees-empty").textContent = query && !matching.length ? "No se encontraron trabajadores." : "Aún no hay trabajadores. Agrega el primero para generar su QR.";
       }
@@ -475,6 +710,15 @@
         select.innerHTML = '<option value="">Todos los trabajadores</option>' +
           state.employees.map((employee) => `<option value="${escapeHtml(employee.id)}">${escapeHtml(employee.name)}</option>`).join("");
         if (state.employees.some((employee) => employee.id === current)) select.value = current;
+      }
+
+      function fillDashboardQrPeople() {
+        const select = $("#dashboard-qr-employee");
+        const current = select.value;
+        select.innerHTML = '<option value="">Selecciona un trabajador</option>' +
+          state.employees.map((employee) => `<option value="${escapeHtml(employee.id)}">${escapeHtml(employee.name)} · ${escapeHtml(employee.code)}</option>`).join("");
+        if (state.employees.some((employee) => employee.id === current)) select.value = current;
+        $("#dashboard-show-qr").disabled = !select.value;
       }
 
       function filteredReportRecords() {
@@ -498,15 +742,36 @@
         $("#report-summary").textContent = records.length + (records.length === 1 ? " marcaje encontrado." : " marcajes encontrados.");
       }
 
-      function createEmployee(name, area, requestedCode) {
+      async function createEmployee(name, email, role, password, area, requestedCode) {
         const code = (requestedCode || "").trim().toUpperCase() || nextEmployeeCode();
         if (state.employees.some((employee) => employee.code.toLocaleLowerCase("es-MX") === code.toLocaleLowerCase("es-MX"))) {
           showNotice("Ese código ya está asignado a otro trabajador.", true);
           return false;
         }
+        const normalizedEmail = email.trim().toLocaleLowerCase("es-MX");
+        const adminConfig = readAuthConfig();
+        if ((adminConfig && adminConfig.email && adminConfig.email.toLocaleLowerCase("es-MX") === normalizedEmail) ||
+            state.accounts.some((account) => account.email.toLocaleLowerCase("es-MX") === normalizedEmail)) {
+          showNotice("Ese correo ya está asignado a otra cuenta.", true);
+          return false;
+        }
+        if (password.length < 8) {
+          showNotice("La contraseña debe tener al menos 8 caracteres.", true);
+          return false;
+        }
         const employee = { id: createId(), code, name: name.trim(), area: area.trim() };
+        const salt = createPasswordSalt();
+        const hash = await hashPassword(password, salt);
+        const account = { employeeId: employee.id, email: normalizedEmail, role: role === "admin" ? "admin" : "worker", salt, hash };
         state.employees.push(employee);
-        saveState();
+        state.accounts.push(account);
+        try {
+          saveState();
+        } catch (error) {
+          state.employees.pop();
+          state.accounts.pop();
+          throw error;
+        }
         return true;
       }
 
@@ -647,33 +912,129 @@
         $("#employee-name").focus();
       }
 
+      function openWorkerAccessModal(employeeId) {
+        const employee = employeeById(employeeId);
+        if (!employee) return;
+        const account = state.accounts.find((item) => item.employeeId === employee.id);
+        $("#worker-access-form").reset();
+        $("#worker-access-id").value = employee.id;
+        $("#worker-access-title").textContent = account ? "Editar acceso" : "Asignar acceso";
+        $("#worker-access-description").textContent = employee.name + " · " + employee.code;
+        $("#worker-access-email").value = account ? account.email : "";
+        $("#worker-access-role").value = account ? account.role : "worker";
+        $("#worker-access-password").required = !account;
+        $("#worker-access-password").placeholder = account ? "Deja vacío para conservarla" : "Mínimo 8 caracteres";
+        $("#worker-access-note").textContent = account
+          ? "El administrador tiene acceso completo; el empleado solo puede ver su QR. Puedes cambiar el rol o la contraseña."
+          : "El administrador podrá usar el panel completo; el empleado verá únicamente su QR.";
+        $("#worker-access-modal").classList.add("open");
+        $("#worker-access-email").focus();
+      }
+
       $$(".nav-button").forEach((button) => button.addEventListener("click", () => {
         $$(".nav-button").forEach((item) => item.classList.toggle("active", item === button));
         $$(".page").forEach((page) => page.classList.toggle("active", page.id === "page-" + button.dataset.page));
       }));
 
       $("#add-employee").addEventListener("click", openEmployeeModal);
-      $("#employee-form").addEventListener("submit", (event) => {
+      $("#employee-form").addEventListener("submit", async (event) => {
         event.preventDefault();
         const name = $("#employee-name").value.trim();
         if (!name) return;
-        if (!createEmployee(name, $("#employee-area").value, $("#employee-code").value)) return;
-        $("#employee-modal").classList.remove("open");
-        render();
-        showNotice("Trabajador agregado. Ya puedes mostrar e imprimir su código QR.");
+        const submitButton = $("#employee-form button[type='submit']");
+        submitButton.disabled = true;
+        try {
+          const created = await createEmployee(
+            name,
+            $("#employee-email").value,
+            $("#employee-role").value,
+            $("#employee-password").value,
+            $("#employee-area").value,
+            $("#employee-code").value
+          );
+          if (!created) return;
+          $("#employee-modal").classList.remove("open");
+          render();
+          showNotice("Persona y acceso agregados. Ya puede iniciar sesión con su correo.");
+        } catch (error) {
+          showNotice("No se pudo crear el acceso: " + error.message, true);
+        } finally {
+          submitButton.disabled = false;
+        }
+      });
+
+      $("#worker-access-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const employeeId = $("#worker-access-id").value;
+        const employee = employeeById(employeeId);
+        if (!employee) {
+          showNotice("No se encontró el trabajador seleccionado.", true);
+          return;
+        }
+        const email = $("#worker-access-email").value.trim().toLocaleLowerCase("es-MX");
+        const role = $("#worker-access-role").value === "admin" ? "admin" : "worker";
+        const password = $("#worker-access-password").value;
+        const existing = state.accounts.find((account) => account.employeeId === employeeId);
+        const adminConfig = readAuthConfig();
+        if (adminConfig.email && email === adminConfig.email.toLocaleLowerCase("es-MX")) {
+          showNotice("Ese correo ya está asignado al administrador.", true);
+          return;
+        }
+        if (state.accounts.some((account) => account.employeeId !== employeeId && account.email.toLocaleLowerCase("es-MX") === email)) {
+          showNotice("Ese correo ya está asignado a otro trabajador.", true);
+          return;
+        }
+        if (!existing && password.length < 8) {
+          showNotice("La contraseña inicial debe tener al menos 8 caracteres.", true);
+          return;
+        }
+        const submitButton = $("#worker-access-form button[type='submit']");
+        submitButton.disabled = true;
+        try {
+          let credentials = existing;
+          if (!existing || password) {
+            const salt = createPasswordSalt();
+            const hash = await hashPassword(password, salt);
+            credentials = { employeeId, email, role, salt, hash };
+          } else {
+            credentials = Object.assign({}, existing, { email, role });
+          }
+          const index = state.accounts.findIndex((account) => account.employeeId === employeeId);
+          if (index === -1) state.accounts.push(credentials);
+          else state.accounts[index] = credentials;
+          saveState();
+          $("#worker-access-modal").classList.remove("open");
+          render();
+          showNotice("Acceso guardado para " + employee.name + ".");
+          if (activeSession && activeSession.employeeId === employeeId && activeSession.role !== role) {
+            sessionStorage.removeItem(SESSION_KEY);
+            showLogin();
+          }
+        } catch (error) {
+          showNotice("No se pudo guardar el acceso: " + error.message, true);
+        } finally {
+          submitButton.disabled = false;
+        }
       });
 
       $("#employees-list").addEventListener("click", (event) => {
         const qrButton = event.target.closest(".show-qr");
         if (qrButton) showQr(qrButton.dataset.id);
+        const accessButton = event.target.closest(".assign-access");
+        if (accessButton) openWorkerAccessModal(accessButton.dataset.id);
         const deleteButton = event.target.closest(".delete-employee");
         if (deleteButton) {
           const employee = employeeById(deleteButton.dataset.id);
           if (!employee || !window.confirm(`¿Eliminar a ${employee.name}? Sus marcajes históricos se conservarán.`)) return;
           state.employees = state.employees.filter((item) => item.id !== employee.id);
+          state.accounts = state.accounts.filter((account) => account.employeeId !== employee.id);
           saveState();
           render();
           showNotice("Trabajador eliminado. Su historial de marcajes se conservó.");
+          if (activeSession && activeSession.employeeId === employee.id) {
+            sessionStorage.removeItem(SESSION_KEY);
+            showLogin();
+          }
         }
       });
 
@@ -684,6 +1045,17 @@
       });
       $("#start-scan").addEventListener("click", startScanner);
       $("#stop-scan").addEventListener("click", stopScanner);
+      $("#dashboard-qr-employee").addEventListener("change", () => {
+        $("#dashboard-show-qr").disabled = !$("#dashboard-qr-employee").value;
+      });
+      $("#dashboard-show-qr").addEventListener("click", () => {
+        const employeeId = $("#dashboard-qr-employee").value;
+        if (!employeeId) {
+          showNotice("Selecciona un trabajador para mostrar su código QR.", true);
+          return;
+        }
+        showQr(employeeId);
+      });
       $("#activity-search").addEventListener("input", renderActivity);
       $("#employee-search").addEventListener("input", renderEmployees);
       $("#apply-report").addEventListener("click", renderReport);
@@ -698,10 +1070,95 @@
         if (event.key === "Escape") $$(".modal-backdrop.open").forEach((modal) => modal.classList.remove("open"));
       });
 
+      $("#auth-form").addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const button = $("#auth-submit");
+        button.disabled = true;
+        $("#auth-error").classList.remove("show");
+        try {
+          const email = $("#auth-email").value.trim().toLocaleLowerCase("es-MX");
+          const username = $("#auth-username").value.trim();
+          const password = $("#auth-password").value;
+          const config = readAuthConfig();
+          if (!config) {
+            if (state.accounts.some((account) => account.email.toLocaleLowerCase("es-MX") === email)) {
+              showAuthError("Ese correo ya está asignado a otra cuenta.");
+              return;
+            }
+            if (username.length < 3) {
+              showAuthError("El usuario debe tener al menos 3 caracteres.");
+              return;
+            }
+            if (password.length < 8) {
+              showAuthError("La contraseña debe tener al menos 8 caracteres.");
+              return;
+            }
+            if (password !== $("#auth-confirm").value) {
+              showAuthError("Las contraseñas no coinciden.");
+              return;
+            }
+            const salt = createPasswordSalt();
+            const hash = await hashPassword(password, salt);
+            localStorage.setItem(AUTH_KEY, JSON.stringify({ email, username, salt, hash }));
+            sessionStorage.setItem(SESSION_KEY, "authenticated");
+            showApp({ role: "admin" });
+            showNotice("Acceso creado. Ya puedes usar el panel.");
+            return;
+          }
+          const account = state.accounts.find((item) => item.email.toLocaleLowerCase("es-MX") === email);
+          if (account) {
+            const accountHash = await hashPassword(password, account.salt);
+            if (accountHash !== account.hash || !employeeById(account.employeeId)) {
+              showAuthError("Correo o contraseña incorrectos.");
+              return;
+            }
+            const role = account.role === "admin" ? "admin" : "worker";
+            sessionStorage.setItem(SESSION_KEY, role + ":" + account.employeeId);
+            showApp({ role, employeeId: account.employeeId });
+            return;
+          }
+          const adminHash = await hashPassword(password, config.salt);
+          const legacyLogin = !config.email &&
+            username.toLocaleLowerCase("es-MX") === config.username.toLocaleLowerCase("es-MX") &&
+            adminHash === config.hash;
+          const currentLogin = config.email &&
+            email === config.email.toLocaleLowerCase("es-MX") &&
+            adminHash === config.hash;
+          if (!legacyLogin && !currentLogin) {
+            showAuthError("Correo o contraseña incorrectos.");
+            return;
+          }
+          if (!config.email) {
+            config.email = email;
+            localStorage.setItem(AUTH_KEY, JSON.stringify(config));
+          }
+          sessionStorage.setItem(SESSION_KEY, "authenticated");
+          showApp({ role: "admin" });
+        } catch (error) {
+          showAuthError("No se pudo completar el acceso: " + error.message);
+        } finally {
+          button.disabled = false;
+        }
+      });
+
+      $("#logout-button").addEventListener("click", async () => {
+        if (scanner) await stopScanner();
+        $$(".modal-backdrop.open").forEach((modal) => modal.classList.remove("open"));
+        sessionStorage.removeItem(SESSION_KEY);
+        const config = readAuthConfig();
+        setAuthMode(false, Boolean(config && !config.email));
+        showLogin();
+      });
+      $("#worker-logout-button").addEventListener("click", () => {
+        sessionStorage.removeItem(SESSION_KEY);
+        showLogin();
+      });
+
       $("#report-from").value = today;
       $("#report-to").value = today;
       loadState();
       render();
+      initializeAuth();
 
       window.addEventListener("beforeunload", () => {
         if (scanner && scanner.isScanning) scanner.stop().catch(() => {});
