@@ -1,0 +1,719 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102a24">
+  <title>Asistencia | Emanuel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172620;
+      --muted: #78827c;
+      --line: #e8ece8;
+      --paper: #fff;
+      --canvas: #f5f7f4;
+      --green: #1d5b45;
+      --green-dark: #143e31;
+      --green-pale: #e9f4ed;
+      --orange: #e79252;
+      --red: #b94d46;
+      --shadow: 0 8px 26px rgba(27, 46, 37, .055);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--canvas);
+      color: var(--ink);
+      font: 14px "DM Sans", sans-serif;
+      min-height: 100vh;
+    }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .shell { display: flex; min-height: 100vh; }
+    .sidebar {
+      background: var(--green-dark);
+      color: #fff;
+      width: 246px;
+      flex: 0 0 246px;
+      padding: 27px 17px 20px;
+      display: flex;
+      flex-direction: column;
+    }
+    .brand { display: flex; gap: 12px; align-items: center; padding: 0 9px 31px; }
+    .brand-mark {
+      width: 40px; height: 40px; border-radius: 13px;
+      background: #e9a365; display: grid; place-items: center;
+      color: #173a2e; font: 800 17px Manrope, sans-serif;
+    }
+    .brand-name { font: 800 15px Manrope, sans-serif; letter-spacing: -.3px; }
+    .brand-sub { color: #b8c9bf; font-size: 11px; margin-top: 3px; }
+    .nav-label { color: #9ab2a5; font-size: 10px; text-transform: uppercase; letter-spacing: 1.4px; padding: 0 12px; margin: 9px 0 10px; }
+    .nav-button {
+      color: #d3e1d9; border: 0; background: transparent; padding: 12px;
+      border-radius: 9px; display: flex; gap: 12px; align-items: center;
+      width: 100%; text-align: left; margin-bottom: 4px; font-size: 13px;
+      transition: background .18s, color .18s;
+    }
+    .nav-button:hover, .nav-button.active { background: rgba(255,255,255,.12); color: #fff; }
+    .nav-icon { width: 18px; text-align: center; font-size: 16px; }
+    .side-note { margin-top: auto; padding: 15px 12px 0; color: #b8c9bf; font-size: 11px; line-height: 1.6; }
+    .side-note strong { color: #fff; font-weight: 600; }
+    .main { flex: 1; min-width: 0; padding: 31px clamp(20px, 4vw, 55px) 48px; }
+    .topbar { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; margin-bottom: 26px; }
+    .eyebrow { color: var(--green); text-transform: uppercase; font-weight: 700; font-size: 10px; letter-spacing: 1.35px; margin-bottom: 7px; }
+    h1 { font: 800 clamp(23px, 3vw, 31px) Manrope, sans-serif; letter-spacing: -1.1px; margin: 0; }
+    .subtitle { color: var(--muted); margin: 7px 0 0; font-size: 13px; }
+    .date-pill { white-space: nowrap; border: 1px solid var(--line); background: #fff; padding: 10px 13px; border-radius: 9px; color: #53615a; font-size: 12px; }
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 22px; }
+    .stat-card, .panel { background: var(--paper); border: 1px solid var(--line); border-radius: 13px; box-shadow: var(--shadow); }
+    .stat-card { padding: 18px 19px; min-height: 112px; }
+    .stat-heading { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 12px; }
+    .stat-icon { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px; background: var(--green-pale); color: var(--green); font-size: 15px; }
+    .stat-value { font: 800 25px Manrope, sans-serif; margin-top: 12px; letter-spacing: -.7px; }
+    .stat-caption { color: #9aa39e; font-size: 10px; margin-top: 3px; }
+    .dashboard-grid { display: grid; grid-template-columns: minmax(310px, .82fr) minmax(420px, 1.5fr); gap: 18px; align-items: start; }
+    .panel { padding: 20px; }
+    .panel-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+    h2 { font: 700 16px Manrope, sans-serif; margin: 0; letter-spacing: -.3px; }
+    .panel-description { color: var(--muted); font-size: 11px; margin: 5px 0 0; }
+    .scanner-box { border: 1px dashed #cbd8ce; background: #f7faf7; border-radius: 11px; min-height: 210px; overflow: hidden; position: relative; }
+    #reader { width: 100%; border: 0 !important; }
+    #reader video { border-radius: 10px; object-fit: cover; }
+    #reader__dashboard_section_csr button, #reader__dashboard_section_swaplink { border-radius: 7px !important; }
+    .scanner-placeholder { min-height: 210px; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 20px; text-align: center; }
+    .scan-symbol { width: 52px; height: 52px; border: 1px solid #d5e4d8; color: var(--green); background: #edf5ef; border-radius: 15px; display: grid; place-items: center; font-size: 25px; margin-bottom: 12px; }
+    .scanner-placeholder strong { font: 700 13px Manrope, sans-serif; }
+    .scanner-placeholder span { color: var(--muted); font-size: 11px; max-width: 235px; line-height: 1.5; margin-top: 6px; }
+    .button { border: 0; border-radius: 8px; padding: 10px 13px; font-weight: 700; font-size: 12px; transition: .15s; }
+    .button-primary { background: var(--green); color: #fff; }
+    .button-primary:hover { background: #174936; }
+    .button-secondary { background: #edf3ee; color: var(--green-dark); }
+    .button-secondary:hover { background: #e2ece4; }
+    .button-plain { color: var(--green); background: transparent; padding: 7px 4px; }
+    .button-danger { color: var(--red); background: #fff0ef; }
+    .scanner-actions { display: flex; gap: 8px; margin-top: 12px; }
+    .scanner-actions .button { flex: 1; }
+    .manual-entry { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+    .manual-entry label, .field label { display: block; color: #59665f; font-size: 11px; font-weight: 600; margin-bottom: 6px; }
+    .input-row { display: flex; gap: 8px; }
+    input, select { outline: none; border: 1px solid #dfe5e0; border-radius: 8px; background: #fff; color: var(--ink); padding: 10px 11px; }
+    input:focus, select:focus { border-color: #80a991; box-shadow: 0 0 0 3px rgba(29,91,69,.08); }
+    .input-row input { flex: 1; min-width: 0; }
+    .activity-panel { min-width: 0; }
+    .table-tools { display: flex; gap: 8px; }
+    .table-tools input { width: 145px; padding: 8px 10px; font-size: 11px; }
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; text-align: left; }
+    th { color: #8a948e; text-transform: uppercase; letter-spacing: .7px; font-size: 9px; font-weight: 700; padding: 10px 9px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    td { padding: 12px 9px; border-bottom: 1px solid #eff2ef; font-size: 11px; white-space: nowrap; }
+    tbody tr:last-child td { border-bottom: 0; }
+    .person-cell { display: flex; align-items: center; gap: 9px; }
+    .avatar { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; background: #eef4ed; color: var(--green); font-size: 10px; font-weight: 700; }
+    .person-name { font-weight: 700; font-size: 11px; }
+    .person-id { color: #959e98; font-size: 9px; margin-top: 2px; }
+    .badge { display: inline-flex; align-items: center; border-radius: 20px; padding: 5px 8px; font-size: 9px; font-weight: 700; }
+    .badge-entry { color: #236744; background: #e8f4eb; }
+    .badge-exit { color: #955d27; background: #fff1df; }
+    .empty-state { text-align: center; padding: 32px 12px; color: var(--muted); font-size: 11px; }
+    .empty-icon { color: #a4b7a9; font-size: 23px; margin-bottom: 7px; }
+    .page { display: none; }
+    .page.active { display: block; }
+    .toolbar { display: flex; gap: 9px; align-items: center; }
+    .toolbar input { padding: 9px 11px; font-size: 11px; }
+    .employees-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(245px, 1fr)); gap: 13px; }
+    .employee-card { display: flex; align-items: center; gap: 13px; border: 1px solid var(--line); border-radius: 11px; padding: 14px; background: #fff; }
+    .employee-card .avatar { width: 38px; height: 38px; flex: 0 0 38px; font-size: 12px; }
+    .employee-info { min-width: 0; flex: 1; }
+    .employee-info strong { display: block; font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+    .employee-info span { display: block; color: var(--muted); font-size: 10px; margin-top: 4px; }
+    .employee-actions { display: flex; gap: 4px; }
+    .icon-button { border: 0; background: transparent; color: var(--green); border-radius: 7px; padding: 7px; }
+    .icon-button:hover { background: #edf4ee; }
+    .icon-button.delete { color: var(--red); }
+    .notice { position: fixed; right: 22px; bottom: 20px; z-index: 20; max-width: min(390px, calc(100vw - 32px)); padding: 13px 16px; border-radius: 10px; color: #fff; background: #193e31; box-shadow: 0 8px 25px #102a2433; font-size: 12px; opacity: 0; transform: translateY(8px); pointer-events: none; transition: .2s; }
+    .notice.show { opacity: 1; transform: translateY(0); }
+    .notice.error { background: #9d403c; }
+    .modal-backdrop { position: fixed; inset: 0; display: none; place-items: center; padding: 18px; background: rgba(18,34,27,.45); z-index: 10; }
+    .modal-backdrop.open { display: grid; }
+    .modal { width: min(100%, 430px); background: #fff; border-radius: 14px; padding: 22px; box-shadow: 0 20px 70px #102a2440; }
+    .modal h2 { font-size: 18px; }
+    .modal-heading { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 19px; }
+    .close-button { border: 0; background: transparent; color: #748078; font-size: 21px; padding: 0 3px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .field { margin-bottom: 13px; }
+    .field.full { grid-column: 1 / -1; }
+    .field input, .field select { width: 100%; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 7px; }
+    .qr-content { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 8px 8px; }
+    #qr-code { padding: 12px; border: 1px solid var(--line); border-radius: 11px; min-height: 174px; min-width: 174px; display: grid; place-items: center; margin: 4px 0 15px; }
+    #qr-code img, #qr-code canvas { max-width: 100%; }
+    .qr-content strong { font: 700 14px Manrope, sans-serif; }
+    .qr-content p { color: var(--muted); font-size: 11px; margin: 6px 0 15px; }
+    .report-controls { display: flex; gap: 9px; align-items: end; flex-wrap: wrap; }
+    .report-controls .field { margin: 0; }
+    .report-controls input { padding: 9px 11px; }
+    .report-summary { margin: 18px 0; color: var(--muted); font-size: 12px; }
+    @media (max-width: 1000px) {
+      .sidebar { width: 210px; flex-basis: 210px; }
+      .dashboard-grid { grid-template-columns: minmax(285px, .8fr) minmax(370px, 1.2fr); gap: 12px; }
+      .panel { padding: 16px; }
+      .stats { gap: 10px; }
+      .stat-card { padding: 15px; }
+    }
+    @media (max-width: 760px) {
+      .shell { display: block; }
+      .sidebar { width: 100%; height: auto; padding: 12px 15px; display: flex; flex-direction: row; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 5; }
+      .brand { padding: 0; flex: 0 0 auto; gap: 8px; }
+      .brand-mark { width: 34px; height: 34px; border-radius: 10px; }
+      .brand-name { font-size: 12px; }
+      .brand-sub, .nav-label, .side-note { display: none; }
+      .sidebar nav { display: flex; margin-left: auto; }
+      .nav-button { width: auto; margin: 0; padding: 9px; font-size: 0; gap: 0; }
+      .nav-icon { font-size: 17px; }
+      .main { padding: 24px 16px 35px; }
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .dashboard-grid { grid-template-columns: 1fr; }
+      .topbar { align-items: flex-start; }
+      .date-pill { font-size: 10px; padding: 8px; }
+    }
+    @media (max-width: 480px) {
+      .brand-name { max-width: 108px; line-height: 1.2; }
+      .main { padding-left: 12px; padding-right: 12px; }
+      .topbar { display: block; }
+      .date-pill { display: inline-block; margin-top: 13px; }
+      .panel-header { flex-wrap: wrap; }
+      .table-tools { width: 100%; }
+      .table-tools input { flex: 1; }
+      .form-grid { grid-template-columns: 1fr; gap: 0; }
+      .field.full { grid-column: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">E</div>
+        <div><div class="brand-name">Emanuel</div><div class="brand-sub">Control de asistencia</div></div>
+      </div>
+      <nav aria-label="Navegación principal">
+        <div class="nav-label">Menú principal</div>
+        <button class="nav-button active" data-page="dashboard"><span class="nav-icon">▦</span>Resumen</button>
+        <button class="nav-button" data-page="employees"><span class="nav-icon">♙</span>Trabajadores</button>
+        <button class="nav-button" data-page="reports"><span class="nav-icon">▤</span>Reportes</button>
+      </nav>
+      <div class="side-note"><strong>Asistencia QR</strong><br>Un registro simple y ordenado para tu equipo.</div>
+    </aside>
+
+    <main class="main">
+      <section id="page-dashboard" class="page active">
+        <header class="topbar">
+          <div>
+            <div class="eyebrow">Panel de control</div>
+            <h1>Hola, Emanuel <span aria-hidden="true">👋</span></h1>
+            <p class="subtitle">Aquí tienes el resumen de asistencia de hoy.</p>
+          </div>
+          <div class="date-pill" id="today-label"></div>
+        </header>
+
+        <section class="stats" aria-label="Resumen de asistencia">
+          <article class="stat-card"><div class="stat-heading">Trabajadores <span class="stat-icon">♙</span></div><div class="stat-value" id="stat-employees">0</div><div class="stat-caption">Registrados en el sistema</div></article>
+          <article class="stat-card"><div class="stat-heading">Presentes hoy <span class="stat-icon">✓</span></div><div class="stat-value" id="stat-present">0</div><div class="stat-caption">Con entrada sin salida registrada</div></article>
+          <article class="stat-card"><div class="stat-heading">Entradas <span class="stat-icon">↙</span></div><div class="stat-value" id="stat-entries">0</div><div class="stat-caption">Marcajes de entrada hoy</div></article>
+          <article class="stat-card"><div class="stat-heading">Salidas <span class="stat-icon">↗</span></div><div class="stat-value" id="stat-exits">0</div><div class="stat-caption">Marcajes de salida hoy</div></article>
+        </section>
+
+        <div class="dashboard-grid">
+          <section class="panel">
+            <div class="panel-header">
+              <div><h2>Marcar asistencia</h2><p class="panel-description">Escanea el código QR del trabajador</p></div>
+            </div>
+            <div class="scanner-box">
+              <div id="scanner-placeholder" class="scanner-placeholder">
+                <div class="scan-symbol">⌗</div>
+                <strong>Escáner listo</strong>
+                <span>Activa la cámara para leer el QR de tu trabajador.</span>
+              </div>
+              <div id="reader" hidden></div>
+            </div>
+            <div class="scanner-actions">
+              <button id="start-scan" class="button button-primary">▣ &nbsp; Abrir cámara</button>
+              <button id="stop-scan" class="button button-secondary" hidden>Detener</button>
+            </div>
+            <form class="manual-entry" id="manual-form">
+              <label for="manual-code">¿No funciona la cámara? Ingresa el código del trabajador</label>
+              <div class="input-row">
+                <input id="manual-code" autocomplete="off" placeholder="Ej. EMP-0001 o código QR">
+                <button class="button button-secondary" type="submit">Marcar</button>
+              </div>
+            </form>
+          </section>
+
+          <section class="panel activity-panel">
+            <div class="panel-header">
+              <div><h2>Actividad reciente</h2><p class="panel-description">Últimos marcajes registrados</p></div>
+              <div class="table-tools">
+                <input id="activity-search" aria-label="Buscar trabajador" placeholder="Buscar...">
+                <button id="export-today" class="button button-secondary" title="Descargar CSV de hoy">↓ CSV</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Trabajador</th><th>Tipo</th><th>Hora</th></tr></thead>
+                <tbody id="activity-body"></tbody>
+              </table>
+              <div id="activity-empty" class="empty-state"><div class="empty-icon">◷</div>Todavía no hay marcajes hoy.</div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section id="page-employees" class="page">
+        <header class="topbar">
+          <div><div class="eyebrow">Tu equipo</div><h1>Trabajadores</h1><p class="subtitle">Administra tu equipo y genera sus códigos QR.</p></div>
+          <button class="button button-primary" id="add-employee">＋ &nbsp; Agregar trabajador</button>
+        </header>
+        <section class="panel">
+          <div class="panel-header">
+            <div><h2>Directorio</h2><p class="panel-description" id="employee-count-label">0 trabajadores</p></div>
+            <input id="employee-search" aria-label="Buscar trabajador" placeholder="Buscar trabajador...">
+          </div>
+          <div class="employees-grid" id="employees-list"></div>
+          <div id="employees-empty" class="empty-state"><div class="empty-icon">♙</div>Aún no hay trabajadores. Agrega el primero para generar su QR.</div>
+        </section>
+      </section>
+
+      <section id="page-reports" class="page">
+        <header class="topbar">
+          <div><div class="eyebrow">Control y seguimiento</div><h1>Reportes</h1><p class="subtitle">Consulta y descarga el historial de asistencia.</p></div>
+        </header>
+        <section class="panel">
+          <div class="panel-header"><div><h2>Filtrar registros</h2><p class="panel-description">Elige un periodo para ver o exportar los marcajes.</p></div></div>
+          <div class="report-controls">
+            <div class="field"><label for="report-from">Desde</label><input id="report-from" type="date"></div>
+            <div class="field"><label for="report-to">Hasta</label><input id="report-to" type="date"></div>
+            <div class="field"><label for="report-person">Trabajador</label><select id="report-person"><option value="">Todos los trabajadores</option></select></div>
+            <button id="apply-report" class="button button-secondary">Aplicar filtros</button>
+            <button id="export-report" class="button button-primary">↓ Descargar CSV</button>
+          </div>
+          <div class="report-summary" id="report-summary"></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Fecha</th><th>Trabajador</th><th>Tipo</th><th>Hora</th></tr></thead>
+              <tbody id="report-body"></tbody>
+            </table>
+            <div id="report-empty" class="empty-state"><div class="empty-icon">▤</div>No hay registros para estos filtros.</div>
+          </div>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <div class="notice" id="notice" role="status" aria-live="polite"></div>
+  <div class="modal-backdrop" id="employee-modal" role="dialog" aria-modal="true" aria-labelledby="employee-modal-title">
+    <div class="modal">
+      <div class="modal-heading"><div><h2 id="employee-modal-title">Agregar trabajador</h2><p class="panel-description">Completa los datos para crear su perfil.</p></div><button class="close-button" data-close="employee-modal" aria-label="Cerrar">×</button></div>
+      <form id="employee-form">
+        <div class="form-grid">
+          <div class="field full"><label for="employee-name">Nombre completo *</label><input id="employee-name" required maxlength="80" placeholder="Ej. María López"></div>
+          <div class="field"><label for="employee-area">Área o puesto</label><input id="employee-area" maxlength="60" placeholder="Ej. Costura"></div>
+          <div class="field"><label for="employee-code">Código (opcional)</label><input id="employee-code" maxlength="24" placeholder="Se genera automáticamente"></div>
+        </div>
+        <div class="modal-actions"><button type="button" class="button button-secondary" data-close="employee-modal">Cancelar</button><button type="submit" class="button button-primary">Guardar trabajador</button></div>
+      </form>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="qr-modal" role="dialog" aria-modal="true" aria-labelledby="qr-title">
+    <div class="modal">
+      <div class="modal-heading"><div><h2 id="qr-title">Código QR</h2><p class="panel-description">Código personal para marcar asistencia.</p></div><button class="close-button" data-close="qr-modal" aria-label="Cerrar">×</button></div>
+      <div class="qr-content"><div id="qr-code"></div><strong id="qr-employee-name"></strong><p id="qr-employee-code"></p><button class="button button-secondary" id="print-qr">Imprimir código</button></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+      const STORAGE_KEY = "emanuel-attendance-v1";
+      const $ = (selector) => document.querySelector(selector);
+      const $$ = (selector) => Array.from(document.querySelectorAll(selector));
+      const today = localDateKey(new Date());
+      let state = { employees: [], records: [] };
+      let scanner = null;
+      let lastScanned = { code: "", at: 0 };
+      let noticeTimer;
+
+      function localDateKey(date) {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, "0");
+        const day = String(date.getDate()).padStart(2, "0");
+        return year + "-" + month + "-" + day;
+      }
+
+      function loadState() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (!saved) return;
+          const parsed = JSON.parse(saved);
+          if (!parsed || !Array.isArray(parsed.employees) || !Array.isArray(parsed.records)) {
+            throw new Error("Los datos guardados no tienen el formato esperado.");
+          }
+          state = parsed;
+        } catch (error) {
+          showNotice("No se pudieron cargar los datos guardados: " + error.message, true);
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (error) {
+          showNotice("No se pudieron guardar los cambios en este navegador: " + error.message, true);
+          throw error;
+        }
+      }
+
+      function showNotice(message, isError) {
+        const notice = $("#notice");
+        notice.textContent = message;
+        notice.classList.toggle("error", Boolean(isError));
+        notice.classList.add("show");
+        clearTimeout(noticeTimer);
+        noticeTimer = setTimeout(() => notice.classList.remove("show"), 3600);
+      }
+
+      function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, (char) => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        }[char]));
+      }
+
+      function employeeById(id) {
+        return state.employees.find((employee) => employee.id === id);
+      }
+
+      function initials(name) {
+        return name.trim().split(/\s+/).slice(0, 2).map((part) => part.charAt(0)).join("").toUpperCase();
+      }
+
+      function formatDate(dateString) {
+        return new Date(dateString + "T12:00:00").toLocaleDateString("es-MX", { day: "2-digit", month: "short", year: "numeric" });
+      }
+
+      function formatTime(dateString) {
+        return new Date(dateString).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" });
+      }
+
+      function render() {
+        $("#today-label").textContent = new Date().toLocaleDateString("es-MX", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+        const todayRecords = state.records.filter((record) => record.date === today);
+        const latestByEmployee = new Map();
+        todayRecords.forEach((record) => {
+          const previous = latestByEmployee.get(record.employeeId);
+          if (!previous || new Date(record.timestamp) > new Date(previous.timestamp)) {
+            latestByEmployee.set(record.employeeId, record);
+          }
+        });
+        $("#stat-employees").textContent = state.employees.length;
+        $("#stat-present").textContent = Array.from(latestByEmployee.values()).filter((record) => record.type === "entrada").length;
+        $("#stat-entries").textContent = todayRecords.filter((record) => record.type === "entrada").length;
+        $("#stat-exits").textContent = todayRecords.filter((record) => record.type === "salida").length;
+        renderActivity();
+        renderEmployees();
+        fillReportPeople();
+        renderReport();
+      }
+
+      function renderActivity() {
+        const query = $("#activity-search").value.trim().toLocaleLowerCase("es-MX");
+        const records = state.records
+          .filter((record) => record.date === today)
+          .slice()
+          .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))
+          .filter((record) => {
+            const person = employeeById(record.employeeId);
+            return person && (person.name.toLocaleLowerCase("es-MX").includes(query) || person.code.toLocaleLowerCase("es-MX").includes(query));
+          });
+        const body = $("#activity-body");
+        body.innerHTML = records.map((record) => {
+          const person = employeeById(record.employeeId);
+          return `<tr><td><div class="person-cell"><div class="avatar">${escapeHtml(initials(person.name))}</div><div><div class="person-name">${escapeHtml(person.name)}</div><div class="person-id">${escapeHtml(person.code)}</div></div></div></td><td><span class="badge ${record.type === "entrada" ? "badge-entry" : "badge-exit"}">${record.type === "entrada" ? "Entrada" : "Salida"}</span></td><td>${escapeHtml(formatTime(record.timestamp))}</td></tr>`;
+        }).join("");
+        $("#activity-empty").hidden = records.length > 0;
+      }
+
+      function renderEmployees() {
+        const query = $("#employee-search").value.trim().toLocaleLowerCase("es-MX");
+        const matching = state.employees.filter((employee) =>
+          employee.name.toLocaleLowerCase("es-MX").includes(query) ||
+          employee.code.toLocaleLowerCase("es-MX").includes(query) ||
+          employee.area.toLocaleLowerCase("es-MX").includes(query)
+        );
+        $("#employee-count-label").textContent = state.employees.length + (state.employees.length === 1 ? " trabajador" : " trabajadores");
+        $("#employees-list").innerHTML = matching.map((employee) => `
+          <article class="employee-card">
+            <div class="avatar">${escapeHtml(initials(employee.name))}</div>
+            <div class="employee-info"><strong>${escapeHtml(employee.name)}</strong><span>${escapeHtml(employee.area || "Sin área")} · ${escapeHtml(employee.code)}</span></div>
+            <div class="employee-actions">
+              <button class="icon-button show-qr" data-id="${escapeHtml(employee.id)}" aria-label="Mostrar QR de ${escapeHtml(employee.name)}" title="Mostrar QR">▦</button>
+              <button class="icon-button delete delete-employee" data-id="${escapeHtml(employee.id)}" aria-label="Eliminar a ${escapeHtml(employee.name)}" title="Eliminar">×</button>
+            </div>
+          </article>`).join("");
+        $("#employees-empty").hidden = matching.length > 0;
+        $("#employees-empty").textContent = query && !matching.length ? "No se encontraron trabajadores." : "Aún no hay trabajadores. Agrega el primero para generar su QR.";
+      }
+
+      function fillReportPeople() {
+        const select = $("#report-person");
+        const current = select.value;
+        select.innerHTML = '<option value="">Todos los trabajadores</option>' +
+          state.employees.map((employee) => `<option value="${escapeHtml(employee.id)}">${escapeHtml(employee.name)}</option>`).join("");
+        if (state.employees.some((employee) => employee.id === current)) select.value = current;
+      }
+
+      function filteredReportRecords() {
+        const from = $("#report-from").value;
+        const to = $("#report-to").value;
+        const employeeId = $("#report-person").value;
+        return state.records
+          .filter((record) => (!from || record.date >= from) && (!to || record.date <= to) && (!employeeId || record.employeeId === employeeId))
+          .slice()
+          .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+      }
+
+      function renderReport() {
+        const records = filteredReportRecords();
+        $("#report-body").innerHTML = records.map((record) => {
+          const person = employeeById(record.employeeId);
+          if (!person) return "";
+          return `<tr><td>${escapeHtml(formatDate(record.date))}</td><td>${escapeHtml(person.name)} <span class="person-id">(${escapeHtml(person.code)})</span></td><td><span class="badge ${record.type === "entrada" ? "badge-entry" : "badge-exit"}">${record.type === "entrada" ? "Entrada" : "Salida"}</span></td><td>${escapeHtml(formatTime(record.timestamp))}</td></tr>`;
+        }).join("");
+        $("#report-empty").hidden = records.length > 0;
+        $("#report-summary").textContent = records.length + (records.length === 1 ? " marcaje encontrado." : " marcajes encontrados.");
+      }
+
+      function createEmployee(name, area, requestedCode) {
+        const code = (requestedCode || "").trim().toUpperCase() || nextEmployeeCode();
+        if (state.employees.some((employee) => employee.code.toLocaleLowerCase("es-MX") === code.toLocaleLowerCase("es-MX"))) {
+          showNotice("Ese código ya está asignado a otro trabajador.", true);
+          return false;
+        }
+        const employee = { id: createId(), code, name: name.trim(), area: area.trim() };
+        state.employees.push(employee);
+        saveState();
+        return true;
+      }
+
+      function createId() {
+        if (window.crypto && typeof window.crypto.randomUUID === "function") return window.crypto.randomUUID();
+        return "emp-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 9);
+      }
+
+      function nextEmployeeCode() {
+        let number = state.employees.length + 1;
+        let code = "EMP-" + String(number).padStart(4, "0");
+        while (state.employees.some((employee) => employee.code === code)) {
+          number += 1;
+          code = "EMP-" + String(number).padStart(4, "0");
+        }
+        return code;
+      }
+
+      function recordAttendance(rawCode) {
+        const code = rawCode.trim();
+        if (!code) {
+          showNotice("Ingresa o escanea un código QR.", true);
+          return;
+        }
+        const normalized = code.replace(/^ASISTENCIA:/i, "").trim().toLocaleLowerCase("es-MX");
+        const person = state.employees.find((employee) =>
+          employee.id.toLocaleLowerCase("es-MX") === normalized ||
+          employee.code.toLocaleLowerCase("es-MX") === normalized
+        );
+        if (!person) {
+          showNotice("No encontré un trabajador con ese código. Revisa el QR o regístralo primero.", true);
+          return;
+        }
+        const now = new Date();
+        const previous = state.records
+          .filter((record) => record.employeeId === person.id && record.date === localDateKey(now))
+          .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))[0];
+        const type = previous && previous.type === "entrada" ? "salida" : "entrada";
+        const record = { id: createId(), employeeId: person.id, type, timestamp: now.toISOString(), date: localDateKey(now) };
+        state.records.push(record);
+        saveState();
+        render();
+        showNotice(`${type === "entrada" ? "Entrada" : "Salida"} registrada para ${person.name} · ${formatTime(record.timestamp)}.`);
+      }
+
+      async function startScanner() {
+        if (!window.Html5Qrcode) {
+          showNotice("No se pudo cargar el lector QR. Usa el campo para ingresar el código manualmente.", true);
+          return;
+        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showNotice("La cámara requiere HTTPS o abrir la aplicación en localhost. Puedes ingresar el código manualmente.", true);
+          return;
+        }
+        scanner = new Html5Qrcode("reader");
+        $("#reader").hidden = false;
+        $("#scanner-placeholder").hidden = true;
+        $("#start-scan").hidden = true;
+        $("#stop-scan").hidden = false;
+        try {
+          await scanner.start(
+            { facingMode: "environment" },
+            { fps: 10, qrbox: { width: 220, height: 220 } },
+            (decodedText) => {
+              const now = Date.now();
+              if (decodedText === lastScanned.code && now - lastScanned.at < 5000) return;
+              lastScanned = { code: decodedText, at: now };
+              recordAttendance(decodedText);
+            },
+            () => {}
+          );
+        } catch (error) {
+          $("#reader").hidden = true;
+          $("#scanner-placeholder").hidden = false;
+          $("#start-scan").hidden = false;
+          $("#stop-scan").hidden = true;
+          scanner = null;
+          showNotice("No se pudo abrir la cámara: " + error.message, true);
+        }
+      }
+
+      async function stopScanner() {
+        if (scanner && scanner.isScanning) {
+          try {
+            await scanner.stop();
+            scanner.clear();
+          } catch (error) {
+            showNotice("No se pudo detener correctamente la cámara: " + error.message, true);
+          }
+        }
+        scanner = null;
+        $("#reader").hidden = true;
+        $("#scanner-placeholder").hidden = false;
+        $("#start-scan").hidden = false;
+        $("#stop-scan").hidden = true;
+      }
+
+      function showQr(employeeId) {
+        const employee = employeeById(employeeId);
+        if (!employee) return;
+        $("#qr-code").innerHTML = "";
+        $("#qr-employee-name").textContent = employee.name;
+        $("#qr-employee-code").textContent = employee.code + (employee.area ? " · " + employee.area : "");
+        $("#qr-modal").classList.add("open");
+        if (!window.QRCode) {
+          $("#qr-code").textContent = "No se pudo cargar el generador QR.";
+          showNotice("No se pudo cargar el generador de códigos QR. Revisa tu conexión a internet.", true);
+          return;
+        }
+        new QRCode($("#qr-code"), { text: "ASISTENCIA:" + employee.id, width: 150, height: 150, colorDark: "#173e31", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.H });
+      }
+
+      function downloadCsv(records, fileName) {
+        if (!records.length) {
+          showNotice("No hay marcajes para exportar.", true);
+          return;
+        }
+        const rows = [["Fecha", "Hora", "Código", "Trabajador", "Área", "Tipo"]];
+        records.forEach((record) => {
+          const person = employeeById(record.employeeId);
+          if (person) rows.push([record.date, formatTime(record.timestamp), person.code, person.name, person.area, record.type]);
+        });
+        const csv = "\uFEFF" + rows.map((row) => row.map((value) => '"' + String(value).replace(/"/g, '""') + '"').join(",")).join("\r\n");
+        const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = fileName;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      function openEmployeeModal() {
+        $("#employee-form").reset();
+        $("#employee-modal-title").textContent = "Agregar trabajador";
+        $("#employee-modal").classList.add("open");
+        $("#employee-name").focus();
+      }
+
+      $$(".nav-button").forEach((button) => button.addEventListener("click", () => {
+        $$(".nav-button").forEach((item) => item.classList.toggle("active", item === button));
+        $$(".page").forEach((page) => page.classList.toggle("active", page.id === "page-" + button.dataset.page));
+      }));
+
+      $("#add-employee").addEventListener("click", openEmployeeModal);
+      $("#employee-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const name = $("#employee-name").value.trim();
+        if (!name) return;
+        if (!createEmployee(name, $("#employee-area").value, $("#employee-code").value)) return;
+        $("#employee-modal").classList.remove("open");
+        render();
+        showNotice("Trabajador agregado. Ya puedes mostrar e imprimir su código QR.");
+      });
+
+      $("#employees-list").addEventListener("click", (event) => {
+        const qrButton = event.target.closest(".show-qr");
+        if (qrButton) showQr(qrButton.dataset.id);
+        const deleteButton = event.target.closest(".delete-employee");
+        if (deleteButton) {
+          const employee = employeeById(deleteButton.dataset.id);
+          if (!employee || !window.confirm(`¿Eliminar a ${employee.name}? Sus marcajes históricos se conservarán.`)) return;
+          state.employees = state.employees.filter((item) => item.id !== employee.id);
+          saveState();
+          render();
+          showNotice("Trabajador eliminado. Su historial de marcajes se conservó.");
+        }
+      });
+
+      $("#manual-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        recordAttendance($("#manual-code").value);
+        $("#manual-code").value = "";
+      });
+      $("#start-scan").addEventListener("click", startScanner);
+      $("#stop-scan").addEventListener("click", stopScanner);
+      $("#activity-search").addEventListener("input", renderActivity);
+      $("#employee-search").addEventListener("input", renderEmployees);
+      $("#apply-report").addEventListener("click", renderReport);
+      $("#export-report").addEventListener("click", () => downloadCsv(filteredReportRecords(), "reporte-asistencia.csv"));
+      $("#export-today").addEventListener("click", () => downloadCsv(state.records.filter((record) => record.date === today), "asistencia-" + today + ".csv"));
+      $("#print-qr").addEventListener("click", () => window.print());
+      $$("[data-close]").forEach((button) => button.addEventListener("click", () => $("#" + button.dataset.close).classList.remove("open")));
+      $$(".modal-backdrop").forEach((backdrop) => backdrop.addEventListener("click", (event) => {
+        if (event.target === backdrop) backdrop.classList.remove("open");
+      }));
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") $$(".modal-backdrop.open").forEach((modal) => modal.classList.remove("open"));
+      });
+
+      $("#report-from").value = today;
+      $("#report-to").value = today;
+      loadState();
+      render();
+
+      window.addEventListener("beforeunload", () => {
+        if (scanner && scanner.isScanning) scanner.stop().catch(() => {});
+      });
+    })();
+  </script>
+  <style media="print">
+    body * { visibility: hidden !important; }
+    #qr-modal, #qr-modal * { visibility: visible !important; }
+    #qr-modal { display: block !important; position: absolute; inset: 0; background: #fff; padding: 0; }
+    #qr-modal .modal { box-shadow: none; margin: 20px auto; }
+    #qr-modal .modal-heading .close-button, #print-qr { display: none !important; }
+  </style>
+</body>
+</html>
