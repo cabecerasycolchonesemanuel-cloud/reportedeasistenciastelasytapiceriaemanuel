@@ -192,6 +192,16 @@
     .employee-info span { display: block; color: var(--muted); font-size: 10px; margin-top: 4px; }
     .employee-actions { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin-left: auto; }
     .show-qr-button { white-space: nowrap; font-size: 10px; padding: 8px 9px; }
+    .loan-total { color: #955d27; background: #fff1df; border-radius: 20px; padding: 5px 8px; font-size: 9px; font-weight: 700; }
+    .loan-page-list { display: grid; gap: 10px; }
+    .loan-card { display: grid; grid-template-columns: minmax(150px, 1.2fr) .7fr .7fr auto; gap: 12px; align-items: center; border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+    .loan-card strong { font-size: 11px; }
+    .loan-card span, .loan-card small { display: block; color: var(--muted); font-size: 10px; margin-top: 3px; }
+    .loan-amount { color: #955d27; font: 800 14px Manrope, sans-serif; }
+    .report-loans-panel { margin-bottom: 18px; }
+    .weekly-pay-panel { margin-top: 18px; }
+    .pay-remaining { color: #236744; background: #e8f4eb; border-radius: 20px; padding: 5px 8px; font-size: 9px; font-weight: 700; }
+    .pay-negative { color: #a2403d; background: #fff0ef; border-radius: 20px; padding: 5px 8px; font-size: 9px; font-weight: 700; }
     .icon-button { border: 0; background: transparent; color: var(--green); border-radius: 7px; padding: 7px; }
     .icon-button:hover { background: #edf4ee; }
     .icon-button.delete { color: var(--red); }
@@ -258,6 +268,8 @@
       .stat-card { padding: 15px; }
     }
     @media (max-width: 760px) {
+      .loan-card { grid-template-columns: 1fr auto; }
+      .loan-card .loan-amount { grid-column: 1; }
       .shell { display: block; }
       .sidebar { width: 100%; height: auto; padding: 12px 15px; display: flex; flex-direction: row; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 5; }
       .brand { padding: 0; flex: 0 0 auto; gap: 8px; }
@@ -321,6 +333,7 @@
         <div class="nav-label">Menú principal</div>
         <button class="nav-button active" data-page="dashboard"><span class="nav-icon">▦</span>Resumen</button>
         <button class="nav-button" data-page="employees"><span class="nav-icon">♙</span>Trabajadores</button>
+        <button class="nav-button" data-page="loans"><span class="nav-icon">$</span>Préstamos</button>
         <button class="nav-button" data-page="calendar"><span class="nav-icon">▦</span>Calendario</button>
         <button class="nav-button" data-page="reports"><span class="nav-icon">▤</span>Reportes</button>
       </nav>
@@ -439,6 +452,32 @@
         </section>
       </section>
 
+      <section id="page-loans" class="page">
+        <header class="topbar">
+          <div><div class="eyebrow">Préstamos al personal</div><h1>Préstamos</h1><p class="subtitle">Registra el dinero entregado a cada trabajador.</p></div>
+          <button class="button button-primary" id="add-loan">＋ &nbsp; Registrar préstamo</button>
+        </header>
+        <section class="panel">
+          <div class="panel-header">
+            <div><h2>Historial</h2><p class="panel-description" id="loans-summary">0 préstamos registrados</p></div>
+          </div>
+          <div class="loan-page-list" id="loans-list"></div>
+          <div id="loans-empty" class="empty-state"><div class="empty-icon">$</div>Aún no hay préstamos registrados.</div>
+        </section>
+        <section class="panel weekly-pay-panel">
+          <div class="panel-header">
+            <div><h2>Sueldo semanal por trabajador</h2><p class="panel-description" id="weekly-pay-period"></p></div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Trabajador</th><th>Sueldo semanal</th><th>Préstamos</th><th>Monto prestado</th><th>Restante</th></tr></thead>
+              <tbody id="weekly-pay-body"></tbody>
+            </table>
+            <div id="weekly-pay-empty" class="empty-state">No hay trabajadores registrados.</div>
+          </div>
+        </section>
+      </section>
+
       <section id="page-reports" class="page">
         <header class="topbar">
           <div><div class="eyebrow">Control y seguimiento</div><h1>Reportes</h1><p class="subtitle">Consulta y descarga el historial de asistencia.</p></div>
@@ -453,6 +492,16 @@
             <button id="export-report" class="button button-primary">↓ Descargar CSV</button>
           </div>
           <div class="report-summary" id="report-summary"></div>
+          <section class="panel report-loans-panel">
+            <div class="panel-header"><div><h2>Préstamos por empleado</h2><p class="panel-description">Resumen del periodo seleccionado.</p></div></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Trabajador</th><th>Sueldo</th><th>Préstamos</th><th>Monto prestado</th><th>Restante</th></tr></thead>
+                <tbody id="report-loans-body"></tbody>
+              </table>
+              <div id="report-loans-empty" class="empty-state">No hay préstamos en este periodo.</div>
+            </div>
+          </section>
           <div class="table-wrap">
             <table>
               <thead><tr><th>Fecha</th><th>Trabajador</th><th>Tipo</th><th>Hora</th></tr></thead>
@@ -542,6 +591,7 @@
           <div class="field"><label for="employee-password">Contraseña inicial *</label><input id="employee-password" type="password" autocomplete="new-password" minlength="8" required placeholder="Mínimo 8 caracteres"></div>
           <div class="field"><label for="employee-area">Área o puesto</label><input id="employee-area" maxlength="60" placeholder="Ej. Costura"></div>
           <div class="field"><label for="employee-code">Código (opcional)</label><input id="employee-code" maxlength="24" placeholder="Se genera automáticamente"></div>
+          <div class="field full"><label for="employee-salary">Sueldo semanal *</label><input id="employee-salary" type="number" min="0" step="0.01" value="0" required placeholder="Ej. 2500.00"></div>
         </div>
         <p class="auth-note">El acceso se crea junto con la ficha. El administrador podrá usar el panel completo; el empleado verá únicamente su QR.</p>
         <div class="modal-actions"><button type="button" class="button button-secondary" data-close="employee-modal">Cancelar</button><button type="submit" class="button button-primary">Guardar persona y acceso</button></div>
@@ -562,8 +612,23 @@
         <div class="field"><label for="worker-access-email">Correo electrónico *</label><input id="worker-access-email" type="email" autocomplete="email" maxlength="254" required placeholder="persona@correo.com"></div>
         <div class="field"><label for="worker-access-role">Tipo de acceso *</label><select id="worker-access-role" required><option value="worker">Empleado — solo su QR</option><option value="admin">Administrador — acceso completo</option></select></div>
         <div class="field"><label for="worker-access-password">Contraseña inicial *</label><input id="worker-access-password" type="password" autocomplete="new-password" minlength="8" placeholder="Mínimo 8 caracteres"></div>
+        <div class="field"><label for="worker-salary">Sueldo semanal *</label><input id="worker-salary" type="number" min="0" step="0.01" value="0" required placeholder="Ej. 2500.00"></div>
         <p class="auth-note" id="worker-access-note">El administrador podrá usar el panel completo; el empleado verá únicamente su QR.</p>
         <div class="modal-actions"><button type="button" class="button button-secondary" data-close="worker-access-modal">Cancelar</button><button type="submit" class="button button-primary">Guardar acceso</button></div>
+      </form>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="loan-modal" role="dialog" aria-modal="true" aria-labelledby="loan-modal-title">
+    <div class="modal">
+      <div class="modal-heading"><div><h2 id="loan-modal-title">Registrar préstamo</h2><p class="panel-description">La cantidad aparecerá en el reporte por empleado.</p></div><button class="close-button" data-close="loan-modal" aria-label="Cerrar">×</button></div>
+      <form id="loan-form">
+        <div class="field"><label for="loan-employee">Trabajador *</label><select id="loan-employee" required><option value="">Selecciona un trabajador</option></select></div>
+        <div class="form-grid">
+          <div class="field"><label for="loan-amount">Cantidad prestada *</label><input id="loan-amount" type="number" min="0.01" step="0.01" required placeholder="Ej. 500.00"></div>
+          <div class="field"><label for="loan-date">Fecha *</label><input id="loan-date" type="date" required></div>
+        </div>
+        <div class="field"><label for="loan-note">Nota (opcional)</label><textarea id="loan-note" maxlength="240" rows="3" placeholder="Motivo o referencia"></textarea></div>
+        <div class="modal-actions"><button type="button" class="button button-secondary" data-close="loan-modal">Cancelar</button><button type="submit" class="button button-primary">Guardar préstamo</button></div>
       </form>
     </div>
   </div>
@@ -594,7 +659,7 @@
       const $ = (selector) => document.querySelector(selector);
       const $$ = (selector) => Array.from(document.querySelectorAll(selector));
       const today = localDateKey(new Date());
-      let state = { employees: [], records: [], accounts: [], arrivalNotices: [], calendarEvents: [] };
+      let state = { employees: [], records: [], accounts: [], arrivalNotices: [], calendarEvents: [], loans: [] };
       let calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
       let calendarSelectedDate = today;
       let scanner = null;
@@ -626,7 +691,8 @@
               role: account.role === "admin" ? "admin" : "worker"
             })) : [],
             arrivalNotices: Array.isArray(parsed.arrivalNotices) ? parsed.arrivalNotices : [],
-            calendarEvents: Array.isArray(parsed.calendarEvents) ? parsed.calendarEvents : []
+            calendarEvents: Array.isArray(parsed.calendarEvents) ? parsed.calendarEvents : [],
+            loans: Array.isArray(parsed.loans) ? parsed.loans : []
           };
         } catch (error) {
           showNotice("No se pudieron cargar los datos guardados: " + error.message, true);
@@ -802,6 +868,10 @@
         return new Date(dateString).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" });
       }
 
+      function formatCurrency(amount) {
+        return new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(Number(amount) || 0);
+      }
+
       function getWorkdaysElapsed() {
         const now = new Date();
         const todayKey = localDateKey(now);
@@ -929,6 +999,7 @@
         fillDashboardQrPeople();
         fillReportPeople();
         renderReport();
+        renderLoans();
         renderCalendarViews();
       }
 
@@ -1118,10 +1189,11 @@
           const accessLabel = account
             ? (account.role === "admin" ? "Administrador" : "Empleado") + " · " + account.email
             : "Sin acceso asignado";
+          const salary = Number(employee.salary || 0);
           return `
             <article class="employee-card">
               <div class="avatar">${escapeHtml(initials(employee.name))}</div>
-              <div class="employee-info"><strong>${escapeHtml(employee.name)}</strong><span>${escapeHtml(employee.area || "Sin área")} · ${escapeHtml(employee.code)}</span><span>${escapeHtml(accessLabel)}</span></div>
+              <div class="employee-info"><strong>${escapeHtml(employee.name)}</strong><span>${escapeHtml(employee.area || "Sin área")} · ${escapeHtml(employee.code)}</span><span>${escapeHtml(accessLabel)}</span><span>Sueldo semanal: ${escapeHtml(formatCurrency(salary))}</span></div>
               <div class="employee-actions">
                 <button class="button button-secondary show-qr show-qr-button" data-id="${escapeHtml(employee.id)}" aria-label="Mostrar QR de ${escapeHtml(employee.name)}" title="Mostrar QR">▦ &nbsp; Mostrar QR</button>
                 <button class="icon-button assign-access" data-id="${escapeHtml(employee.id)}" aria-label="${hasAccess ? "Editar" : "Asignar"} acceso de ${escapeHtml(employee.name)}" title="${hasAccess ? "Editar acceso" : "Asignar acceso"}">${hasAccess ? "✎" : "✉"}</button>
@@ -1133,12 +1205,64 @@
         $("#employees-empty").textContent = query && !matching.length ? "No se encontraron trabajadores." : "Aún no hay trabajadores. Agrega el primero para generar su QR.";
       }
 
+      function filteredLoans() {
+        const from = $("#report-from").value;
+        const to = $("#report-to").value;
+        const employeeId = $("#report-person").value;
+        return state.loans
+          .filter((loan) => (!from || loan.date >= from) && (!to || loan.date <= to) && (!employeeId || loan.employeeId === employeeId))
+          .slice()
+          .sort((a, b) => b.date.localeCompare(a.date) || new Date(b.createdAt) - new Date(a.createdAt));
+      }
+
+      function renderLoans() {
+        const loans = state.loans.slice().sort((a, b) => b.date.localeCompare(a.date) || new Date(b.createdAt) - new Date(a.createdAt));
+        $("#loans-summary").textContent = loans.length + (loans.length === 1 ? " préstamo registrado" : " préstamos registrados");
+        $("#loans-list").innerHTML = loans.map((loan) => {
+          const employee = employeeById(loan.employeeId);
+          if (!employee) return "";
+          return `<article class="loan-card">
+            <div><strong>${escapeHtml(employee.name)}</strong><span>${escapeHtml(employee.code)}</span></div>
+            <div class="loan-amount">${escapeHtml(formatCurrency(loan.amount))}</div>
+            <div><span>${escapeHtml(formatDate(loan.date))}</span><small>${escapeHtml(loan.note || "Sin nota")}</small></div>
+            <button type="button" class="icon-button delete delete-loan" data-id="${escapeHtml(loan.id)}" aria-label="Eliminar préstamo de ${escapeHtml(employee.name)}" title="Eliminar">×</button>
+          </article>`;
+        }).join("");
+        $("#loans-empty").hidden = loans.length > 0;
+        const period = getWorkdaysElapsed();
+        $("#weekly-pay-period").textContent =
+          formatDate(period.monday) + " — " + formatDate(period.dates[period.dates.length - 1] || period.monday) + " · Lunes a sábado";
+        const weeklyLoans = state.loans.filter((loan) => period.dates.includes(loan.date));
+        const payrollRows = state.employees
+          .filter((employee) => state.accounts.some((account) => account.employeeId === employee.id && account.role !== "admin"))
+          .map((employee) => {
+            const employeeLoans = weeklyLoans.filter((loan) => loan.employeeId === employee.id);
+            const loanAmount = employeeLoans.reduce((sum, loan) => sum + Number(loan.amount || 0), 0);
+            const salary = Number(employee.salary || 0);
+            const remaining = salary - loanAmount;
+            return `<tr>
+              <td><div class="person-name">${escapeHtml(employee.name)}</div><div class="person-id">${escapeHtml(employee.code)}</div></td>
+              <td>${escapeHtml(formatCurrency(salary))}</td>
+              <td>${employeeLoans.length}</td>
+              <td><span class="loan-total">${escapeHtml(formatCurrency(loanAmount))}</span></td>
+              <td><span class="${remaining < 0 ? "pay-negative" : "pay-remaining"}">${escapeHtml(formatCurrency(remaining))}</span></td>
+            </tr>`;
+          }).join("");
+        $("#weekly-pay-body").innerHTML = payrollRows;
+        $("#weekly-pay-empty").hidden = payrollRows.length > 0;
+      }
+
       function fillReportPeople() {
         const select = $("#report-person");
         const current = select.value;
         select.innerHTML = '<option value="">Todos los trabajadores</option>' +
           state.employees.map((employee) => `<option value="${escapeHtml(employee.id)}">${escapeHtml(employee.name)}</option>`).join("");
         if (state.employees.some((employee) => employee.id === current)) select.value = current;
+        const loanSelect = $("#loan-employee");
+        const loanCurrent = loanSelect.value;
+        loanSelect.innerHTML = '<option value="">Selecciona un trabajador</option>' +
+          state.employees.map((employee) => `<option value="${escapeHtml(employee.id)}">${escapeHtml(employee.name)} · ${escapeHtml(employee.code)}</option>`).join("");
+        if (state.employees.some((employee) => employee.id === loanCurrent)) loanSelect.value = loanCurrent;
       }
 
       function fillDashboardQrPeople() {
@@ -1162,16 +1286,35 @@
 
       function renderReport() {
         const records = filteredReportRecords();
+        const loans = filteredLoans();
         $("#report-body").innerHTML = records.map((record) => {
           const person = employeeById(record.employeeId);
           if (!person) return "";
           return `<tr><td>${escapeHtml(formatDate(record.date))}</td><td>${escapeHtml(person.name)} <span class="person-id">(${escapeHtml(person.code)})</span></td><td><span class="badge ${record.type === "entrada" ? "badge-entry" : "badge-exit"}">${record.type === "entrada" ? "Entrada" : "Salida"}</span></td><td>${escapeHtml(formatTime(record.timestamp))}</td></tr>`;
         }).join("");
         $("#report-empty").hidden = records.length > 0;
-        $("#report-summary").textContent = records.length + (records.length === 1 ? " marcaje encontrado." : " marcajes encontrados.");
+        const loanTotal = loans.reduce((sum, loan) => sum + Number(loan.amount || 0), 0);
+        $("#report-summary").textContent = records.length + (records.length === 1 ? " marcaje encontrado." : " marcajes encontrados.") +
+          " Préstamos: " + formatCurrency(loanTotal) + ".";
+        const employeeIds = new Set([
+          ...records.map((record) => record.employeeId),
+          ...loans.map((loan) => loan.employeeId)
+        ]);
+        const loanRows = Array.from(employeeIds).map((employeeId) => {
+          const person = employeeById(employeeId);
+          if (!person) return "";
+          const employeeLoans = loans.filter((loan) => loan.employeeId === employeeId);
+          const employeeRecords = records.filter((record) => record.employeeId === employeeId);
+          const amount = employeeLoans.reduce((sum, loan) => sum + Number(loan.amount || 0), 0);
+          const salary = Number(person.salary || 0);
+          const remaining = salary - amount;
+          return `<tr><td><div class="person-name">${escapeHtml(person.name)}</div><div class="person-id">${escapeHtml(person.code)}</div></td><td>${escapeHtml(formatCurrency(salary))}</td><td>${employeeLoans.length}</td><td><span class="loan-total">${escapeHtml(formatCurrency(amount))}</span></td><td><span class="${remaining < 0 ? "pay-negative" : "pay-remaining"}">${escapeHtml(formatCurrency(remaining))}</span></td></tr>`;
+        }).join("");
+        $("#report-loans-body").innerHTML = loanRows;
+        $("#report-loans-empty").hidden = loans.length > 0;
       }
 
-      async function createEmployee(name, email, role, password, area, requestedCode) {
+      async function createEmployee(name, email, role, password, area, requestedCode, salary) {
         const code = (requestedCode || "").trim().toUpperCase() || nextEmployeeCode();
         if (state.employees.some((employee) => employee.code.toLocaleLowerCase("es-MX") === code.toLocaleLowerCase("es-MX"))) {
           showNotice("Ese código ya está asignado a otro trabajador.", true);
@@ -1188,7 +1331,7 @@
           showNotice("La contraseña debe tener al menos 8 caracteres.", true);
           return false;
         }
-        const employee = { id: createId(), code, name: name.trim(), area: area.trim() };
+        const employee = { id: createId(), code, name: name.trim(), area: area.trim(), salary: Number(salary) || 0 };
         const salt = createPasswordSalt();
         const hash = await hashPassword(password, salt);
         const account = { employeeId: employee.id, email: normalizedEmail, role: role === "admin" ? "admin" : "worker", salt, hash };
@@ -1318,11 +1461,16 @@
           showNotice("No hay marcajes para exportar.", true);
           return;
         }
-        const rows = [["Fecha", "Hora", "Código", "Trabajador", "Área", "Tipo"]];
-        records.forEach((record) => {
-          const person = employeeById(record.employeeId);
-          if (person) rows.push([record.date, formatTime(record.timestamp), person.code, person.name, person.area, record.type]);
-        });
+        const rows = Array.isArray(records[0])
+          ? records
+          : (() => {
+              const output = [["Fecha", "Hora", "Código", "Trabajador", "Área", "Tipo"]];
+              records.forEach((record) => {
+                const person = employeeById(record.employeeId);
+                if (person) output.push([record.date, formatTime(record.timestamp), person.code, person.name, person.area, record.type]);
+              });
+              return output;
+            })();
         const csv = "\uFEFF" + rows.map((row) => row.map((value) => '"' + String(value).replace(/"/g, '""') + '"').join(",")).join("\r\n");
         const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
         const link = document.createElement("a");
@@ -1351,6 +1499,7 @@
         $("#worker-access-description").textContent = employee.name + " · " + employee.code;
         $("#worker-access-email").value = account ? account.email : "";
         $("#worker-access-role").value = account ? account.role : "worker";
+        $("#worker-salary").value = Number(employee.salary || 0).toFixed(2);
         $("#worker-access-password").required = !account;
         $("#worker-access-password").placeholder = account ? "Deja vacío para conservarla" : "Mínimo 8 caracteres";
         $("#worker-access-note").textContent = account
@@ -1466,6 +1615,41 @@
       });
 
       $("#add-employee").addEventListener("click", openEmployeeModal);
+      $("#add-loan").addEventListener("click", () => {
+        fillReportPeople();
+        $("#loan-form").reset();
+        $("#loan-date").value = today;
+        $("#loan-modal").classList.add("open");
+        $("#loan-employee").focus();
+      });
+      $("#loan-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const employeeId = $("#loan-employee").value;
+        const amount = Number($("#loan-amount").value);
+        const date = $("#loan-date").value;
+        if (!employeeId || !date || !Number.isFinite(amount) || amount <= 0) {
+          showNotice("Selecciona el trabajador y registra una cantidad válida.", true);
+          return;
+        }
+        const loan = {
+          id: createId(),
+          employeeId,
+          amount: Math.round(amount * 100) / 100,
+          date,
+          note: $("#loan-note").value.trim(),
+          createdAt: new Date().toISOString()
+        };
+        state.loans.push(loan);
+        try {
+          saveState();
+          $("#loan-modal").classList.remove("open");
+          render();
+          showNotice("Préstamo registrado: " + formatCurrency(loan.amount) + ".");
+        } catch (error) {
+          state.loans.pop();
+          showNotice("No se pudo guardar el préstamo: " + error.message, true);
+        }
+      });
       $("#employee-form").addEventListener("submit", async (event) => {
         event.preventDefault();
         const name = $("#employee-name").value.trim();
@@ -1479,7 +1663,8 @@
             $("#employee-role").value,
             $("#employee-password").value,
             $("#employee-area").value,
-            $("#employee-code").value
+            $("#employee-code").value,
+            $("#employee-salary").value
           );
           if (!created) return;
           $("#employee-modal").classList.remove("open");
@@ -1503,6 +1688,11 @@
         const email = $("#worker-access-email").value.trim().toLocaleLowerCase("es-MX");
         const role = $("#worker-access-role").value === "admin" ? "admin" : "worker";
         const password = $("#worker-access-password").value;
+        const salary = Number($("#worker-salary").value);
+        if (!Number.isFinite(salary) || salary < 0) {
+          showNotice("El sueldo semanal debe ser una cantidad válida.", true);
+          return;
+        }
         const existing = state.accounts.find((account) => account.employeeId === employeeId);
         const adminConfig = readAuthConfig();
         if (adminConfig.email && email === adminConfig.email.toLocaleLowerCase("es-MX")) {
@@ -1531,6 +1721,7 @@
           const index = state.accounts.findIndex((account) => account.employeeId === employeeId);
           if (index === -1) state.accounts.push(credentials);
           else state.accounts[index] = credentials;
+          employee.salary = Math.round(salary * 100) / 100;
           saveState();
           $("#worker-access-modal").classList.remove("open");
           render();
@@ -1557,6 +1748,7 @@
           if (!employee || !window.confirm(`¿Eliminar a ${employee.name}? Sus marcajes históricos se conservarán.`)) return;
           state.employees = state.employees.filter((item) => item.id !== employee.id);
           state.accounts = state.accounts.filter((account) => account.employeeId !== employee.id);
+          state.loans = state.loans.filter((loan) => loan.employeeId !== employee.id);
           saveState();
           render();
           showNotice("Trabajador eliminado. Su historial de marcajes se conservó.");
@@ -1564,6 +1756,23 @@
             sessionStorage.removeItem(SESSION_KEY);
             showLogin();
           }
+        }
+      });
+
+      $("#loans-list").addEventListener("click", (event) => {
+        const deleteButton = event.target.closest(".delete-loan");
+        if (!deleteButton) return;
+        const loan = state.loans.find((item) => item.id === deleteButton.dataset.id);
+        if (!loan || !window.confirm(`¿Eliminar el préstamo de ${formatCurrency(loan.amount)}?`)) return;
+        const previousLoans = state.loans;
+        state.loans = state.loans.filter((item) => item.id !== loan.id);
+        try {
+          saveState();
+          render();
+          showNotice("Préstamo eliminado.");
+        } catch (error) {
+          state.loans = previousLoans;
+          showNotice("No se pudo eliminar el préstamo: " + error.message, true);
         }
       });
 
@@ -1588,7 +1797,29 @@
       $("#activity-search").addEventListener("input", renderActivity);
       $("#employee-search").addEventListener("input", renderEmployees);
       $("#apply-report").addEventListener("click", renderReport);
-      $("#export-report").addEventListener("click", () => downloadCsv(filteredReportRecords(), "reporte-asistencia.csv"));
+      $("#export-report").addEventListener("click", () => {
+        const records = filteredReportRecords();
+        const loans = filteredLoans();
+        const rows = [["Fecha", "Trabajador", "Tipo", "Hora", "Sueldo semanal", "Préstamos", "Monto prestado", "Sueldo restante"]];
+        records.forEach((record) => {
+          const person = employeeById(record.employeeId);
+          if (!person) return;
+          const employeeLoans = loans.filter((loan) => loan.employeeId === record.employeeId);
+          const loanTotal = employeeLoans.reduce((sum, loan) => sum + Number(loan.amount || 0), 0);
+          const salary = Number(person.salary || 0);
+          rows.push([record.date, person.name, record.type === "entrada" ? "Entrada" : "Salida", formatTime(record.timestamp), formatCurrency(salary), employeeLoans.length, formatCurrency(loanTotal), formatCurrency(salary - loanTotal)]);
+        });
+        loans.forEach((loan) => {
+          if (records.some((record) => record.employeeId === loan.employeeId && record.date === loan.date)) return;
+          const person = employeeById(loan.employeeId);
+          if (!person) return;
+          const employeeLoans = loans.filter((item) => item.employeeId === loan.employeeId);
+          const loanTotal = employeeLoans.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+          const salary = Number(person.salary || 0);
+          rows.push([loan.date, person.name, "Préstamo", "", formatCurrency(salary), employeeLoans.length, formatCurrency(loanTotal), formatCurrency(salary - loanTotal)]);
+        });
+        downloadCsv(rows, "reporte-semanal.csv");
+      });
       $("#export-today").addEventListener("click", () => downloadCsv(state.records.filter((record) => record.date === today), "asistencia-" + today + ".csv"));
       $("#print-qr").addEventListener("click", () => window.print());
       $$("[data-close]").forEach((button) => button.addEventListener("click", () => $("#" + button.dataset.close).classList.remove("open")));
@@ -1716,8 +1947,9 @@
         }
       });
 
-      $("#report-from").value = today;
-      $("#report-to").value = today;
+      const reportPeriod = getWorkdaysElapsed();
+      $("#report-from").value = reportPeriod.monday;
+      $("#report-to").value = reportPeriod.dates[reportPeriod.dates.length - 1] || today;
       loadState();
       render();
       initializeAuth();
