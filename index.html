@@ -254,11 +254,6 @@
     .auth-card .subtitle { line-height: 1.6; margin-bottom: 22px; }
     .auth-card .field { margin-bottom: 15px; }
     .auth-card .field input { width: 100%; }
-    .login-workplace { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin: 0 0 15px; padding: 0; border: 0; }
-    .login-workplace legend { margin-bottom: 7px; color: #59665f; font-size: 11px; font-weight: 600; }
-    .login-workplace label { display: flex; align-items: center; justify-content: center; gap: 7px; border: 1px solid #dfe5e0; border-radius: 8px; padding: 10px; color: var(--green-dark); background: #fff; font-size: 12px; font-weight: 700; cursor: pointer; }
-    .login-workplace label:has(input:checked) { border-color: #80a991; background: var(--green-pale); }
-    .login-workplace input { width: auto !important; margin: 0; accent-color: var(--green); }
     .auth-submit { width: 100%; margin-top: 5px; padding: 12px; }
     .auth-error { display: none; color: var(--red); font-size: 11px; margin: -3px 0 12px; }
     .auth-error.show { display: block; }
@@ -328,12 +323,6 @@
       <h1 id="auth-title">Inicia sesión</h1>
       <p class="subtitle" id="auth-description">Ingresa tus datos para administrar la asistencia de tu equipo.</p>
       <form id="auth-form">
-        <fieldset class="login-workplace" id="auth-workplace-field" hidden>
-          <legend>Sección de trabajo</legend>
-          <label><input type="radio" name="auth-workplace" value="tienda" checked> Tienda</label>
-          <label><input type="radio" name="auth-workplace" value="taller"> Taller</label>
-          <label><input type="radio" name="auth-workplace" value="tapiceria"> Tapicería</label>
-        </fieldset>
         <div class="field"><label for="auth-email">Correo electrónico</label><input id="auth-email" name="email" type="email" autocomplete="email" maxlength="254" required placeholder="tu@correo.com"></div>
         <div class="field" id="auth-username-field"><label for="auth-username">Usuario del administrador</label><input id="auth-username" name="username" autocomplete="username" minlength="3" maxlength="40" required placeholder="Tu usuario"></div>
         <div class="field"><label for="auth-password">Contraseña</label><input id="auth-password" name="password" type="password" autocomplete="current-password" minlength="8" required placeholder="Mínimo 8 caracteres"></div>
@@ -696,7 +685,7 @@
           <div class="field"><label for="employee-password">Contraseña inicial *</label><input id="employee-password" type="password" autocomplete="new-password" minlength="8" required placeholder="Mínimo 8 caracteres"></div>
           <div class="field"><label for="employee-area">Área o puesto</label><input id="employee-area" maxlength="60" placeholder="Ej. Costura"></div>
           <div class="field"><label for="employee-code">Código (opcional)</label><input id="employee-code" maxlength="24" placeholder="Se genera automáticamente"></div>
-          <div class="field full"><label for="employee-workplace">Sección *</label><select id="employee-workplace" required><option value="">Selecciona una sección</option><option value="tienda">Tienda</option><option value="taller">Taller</option><option value="tapiceria">Tapicería</option></select></div>
+          <div class="field full"><label for="employee-workplace">Sección *</label><select id="employee-workplace" required><option value="">Selecciona una sección</option><option value="tienda">Tienda</option><option value="tapiceria">Tapicería</option></select></div>
           <div class="field full"><label for="employee-salary">Sueldo semanal *</label><input id="employee-salary" type="number" min="0" step="0.01" value="0" required placeholder="Ej. 2500.00"></div>
         </div>
         <p class="auth-note">El acceso se crea junto con la ficha. El administrador podrá usar el panel completo; el empleado verá únicamente su QR.</p>
@@ -717,7 +706,7 @@
         <input id="worker-access-id" type="hidden">
         <div class="field"><label for="worker-access-email">Correo electrónico *</label><input id="worker-access-email" type="email" autocomplete="email" maxlength="254" required placeholder="persona@correo.com"></div>
         <div class="field"><label for="worker-access-role">Tipo de acceso *</label><select id="worker-access-role" required><option value="worker">Empleado — solo su QR</option><option value="admin">Administrador — acceso completo</option></select></div>
-        <div class="field"><label for="worker-workplace">Sección *</label><select id="worker-workplace" required><option value="">Selecciona una sección</option><option value="tienda">Tienda</option><option value="taller">Taller</option><option value="tapiceria">Tapicería</option></select></div>
+        <div class="field"><label for="worker-workplace">Sección *</label><select id="worker-workplace" required><option value="">Selecciona una sección</option><option value="tienda">Tienda</option><option value="tapiceria">Tapicería</option></select></div>
         <div class="field"><label for="worker-access-password">Contraseña inicial *</label><input id="worker-access-password" type="password" autocomplete="new-password" minlength="8" placeholder="Mínimo 8 caracteres"></div>
         <div class="field"><label for="worker-salary">Sueldo semanal *</label><input id="worker-salary" type="number" min="0" step="0.01" value="0" required placeholder="Ej. 2500.00"></div>
         <p class="auth-note" id="worker-access-note">El administrador podrá usar el panel completo; el empleado verá únicamente su QR.</p>
@@ -842,7 +831,6 @@
       function setAuthMode(isSetup, legacyUsernameRequired) {
         $("#auth-eyebrow").textContent = isSetup ? "Primera configuración" : "Acceso privado";
         $("#auth-title").textContent = isSetup ? "Crea tu acceso" : "Inicia sesión";
-        $("#auth-workplace-field").hidden = isSetup;
         $("#auth-confirm-field").hidden = !isSetup;
         $("#auth-confirm").required = isSetup;
         $("#auth-username-field").hidden = !isSetup && !legacyUsernameRequired;
@@ -850,7 +838,7 @@
         $("#auth-password").autocomplete = isSetup ? "new-password" : "current-password";
         $("#auth-description").textContent = isSetup
           ? "Crea el acceso de administrador. Después podrás asignar accesos a los trabajadores."
-          : "Elige Tienda, Taller o Tapicería y entra con tu correo y contraseña. Cada trabajador verá únicamente su información operativa.";
+          : "Ingresa tu correo y contraseña. La sección se identifica automáticamente desde tu cuenta.";
         $("#auth-submit").textContent = isSetup ? "Crear acceso" : "Iniciar sesión";
         $("#auth-error").classList.remove("show");
       }
@@ -988,7 +976,6 @@
 
       function workplaceLabel(workplace) {
         if (workplace === "tienda") return "Tienda";
-        if (workplace === "taller") return "Taller";
         if (workplace === "tapiceria") return "Tapicería";
         return "Sin asignar";
       }
@@ -1535,7 +1522,7 @@
       }
 
       async function createEmployee(name, email, role, password, area, requestedCode, salary, workplace) {
-        if (!["tienda", "taller", "tapiceria"].includes(workplace)) {
+        if (!["tienda", "tapiceria"].includes(workplace)) {
           showNotice("Selecciona la sección del trabajador.", true);
           return false;
         }
@@ -2054,7 +2041,7 @@
           showNotice("El sueldo semanal debe ser una cantidad válida.", true);
           return;
         }
-        if (!["tienda", "taller", "tapiceria"].includes(workplace)) {
+        if (!["tienda", "tapiceria"].includes(workplace)) {
           showNotice("Selecciona la sección del trabajador.", true);
           return;
         }
@@ -2297,13 +2284,12 @@
             }
             const role = account.role === "admin" ? "admin" : "worker";
             if (role === "worker") {
-              const selectedWorkplace = $('input[name="auth-workplace"]:checked').value;
               if (!employee.workplace) {
                 showAuthError("Tu acceso aún no tiene una sección asignada. Pide al administrador que lo configure.");
                 return;
               }
-              if (employee.workplace !== selectedWorkplace) {
-                showAuthError("Este acceso pertenece a " + workplaceLabel(employee.workplace) + ". Selecciona esa sección para continuar.");
+              if (!["tienda", "tapiceria"].includes(employee.workplace)) {
+                showAuthError("Tu acceso no está asignado a una sección válida.");
                 return;
               }
             }
