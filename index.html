@@ -190,6 +190,17 @@
     .employee-info { min-width: 0; flex: 1; }
     .employee-info strong { display: block; font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
     .employee-info span { display: block; color: var(--muted); font-size: 10px; margin-top: 4px; }
+    .employee-link { border: 0; background: transparent; color: var(--green); padding: 0; font: 700 12px Manrope, sans-serif; text-align: left; }
+    .employee-link:hover { text-decoration: underline; }
+    .worker-job-detail-list { display: grid; gap: 9px; }
+    .worker-job-detail { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: #fbfcfb; }
+    .worker-job-detail strong { display: block; font-size: 12px; }
+    .worker-job-detail span { display: block; color: var(--muted); font-size: 10px; margin-top: 4px; }
+    .payment-summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .payment-summary-card { border: 1px solid var(--line); border-radius: 10px; background: #fbfcfb; padding: 12px; }
+    .payment-summary-card span { display: block; color: var(--muted); font-size: 9px; text-transform: uppercase; letter-spacing: .5px; }
+    .payment-summary-card strong { display: block; margin-top: 6px; color: var(--green-dark); font: 800 15px Manrope, sans-serif; }
+    .economics-preview { grid-column: 1 / -1; border-radius: 9px; background: #edf4ee; color: #43584b; padding: 10px 12px; font-size: 11px; line-height: 1.7; }
     .employee-actions { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin-left: auto; }
     .show-qr-button { white-space: nowrap; font-size: 10px; padding: 8px 9px; }
     .loan-total { color: #955d27; background: #fff1df; border-radius: 20px; padding: 5px 8px; font-size: 9px; font-weight: 700; }
@@ -333,6 +344,7 @@
       .calendar-admin-layout { grid-template-columns: 1fr; }
       .topbar { align-items: flex-start; }
       .date-pill { font-size: 10px; padding: 8px; }
+      .payment-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
     @media (max-width: 480px) {
       .brand-name { max-width: 108px; line-height: 1.2; }
@@ -529,9 +541,15 @@
           </section>
           <section class="panel">
             <div class="panel-header"><div><h2>Trabajos activos</h2><p class="panel-description" id="upholstery-job-count">0 trabajos</p></div></div>
+            <div class="payment-summary-grid" id="upholstery-payment-summary">
+              <article class="payment-summary-card"><span>Cobrado</span><strong id="upholstery-total-charged">$0.00</strong></article>
+              <article class="payment-summary-card"><span>Materia prima</span><strong id="upholstery-total-material">$0.00</strong></article>
+              <article class="payment-summary-card"><span>Ganancia</span><strong id="upholstery-total-profit">$0.00</strong></article>
+              <article class="payment-summary-card"><span>Pago trabajadores</span><strong id="upholstery-total-worker-pay">$0.00</strong></article>
+            </div>
             <div class="table-wrap">
               <table>
-                <thead><tr><th>Trabajo</th><th>Estado</th><th>Actualización</th><th>QR</th></tr></thead>
+                <thead><tr><th>Trabajo</th><th>Estado</th><th>Cobrado</th><th>Materia prima</th><th>Ganancia</th><th>% Trabajador</th><th>Pago trabajador</th><th>Actualización</th><th>QR</th></tr></thead>
                 <tbody id="upholstery-job-body"></tbody>
               </table>
               <div id="upholstery-job-empty" class="empty-state">Aún no hay trabajos de tapicería.</div>
@@ -721,10 +739,15 @@
     <div class="modal">
       <div class="modal-heading"><div><h2 id="upholstery-job-modal-title">Nuevo trabajo de tapicería</h2><p class="panel-description">Se genera un QR interno para el trabajo.</p></div><button class="close-button" data-close="upholstery-job-modal" aria-label="Cerrar">×</button></div>
       <form id="upholstery-job-form">
+        <input id="upholstery-job-id" type="hidden">
         <div class="form-grid">
           <div class="field full"><label for="upholstery-job-name">Nombre o descripción *</label><input id="upholstery-job-name" maxlength="120" required placeholder="Ej. Reforzar sofá sala"></div>
           <div class="field"><label for="upholstery-job-code">Código (opcional)</label><input id="upholstery-job-code" maxlength="24" placeholder="Se genera automáticamente"></div>
           <div class="field"><label for="upholstery-job-assignee">Trabajador asignado</label><select id="upholstery-job-assignee"><option value="">Sin asignar</option></select></div>
+          <div class="field"><label for="upholstery-job-charged">Cobrado al cliente *</label><input id="upholstery-job-charged" type="number" min="0" step="0.01" value="0" required></div>
+          <div class="field"><label for="upholstery-job-material">Gasto en materia prima *</label><input id="upholstery-job-material" type="number" min="0" step="0.01" value="0" required></div>
+          <div class="field full"><label for="upholstery-job-percentage">Porcentaje para el trabajador *</label><input id="upholstery-job-percentage" type="number" min="0" max="100" step="0.01" value="0" required></div>
+          <div class="economics-preview" id="upholstery-economics-preview">Ganancia: $0.00 · Pago al trabajador: $0.00</div>
         </div>
         <div class="modal-actions"><button type="button" class="button button-secondary" data-close="upholstery-job-modal">Cancelar</button><button type="submit" class="button button-primary">Crear trabajo</button></div>
       </form>
@@ -735,6 +758,13 @@
       <div class="modal-heading"><div><h2 id="finish-job-modal-title">Foto del trabajo terminado</h2><p class="panel-description" id="finish-job-description"></p></div><button class="close-button" data-close="finish-job-modal" aria-label="Cerrar">×</button></div>
       <img class="finish-photo-preview" id="finish-job-photo-preview" alt="Vista previa del trabajo terminado">
       <div class="modal-actions"><button type="button" class="button button-secondary" data-close="finish-job-modal">Cancelar</button><button type="button" class="button button-primary" id="confirm-finish-job">Terminar trabajo</button></div>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="worker-jobs-modal" role="dialog" aria-modal="true" aria-labelledby="worker-jobs-modal-title">
+    <div class="modal">
+      <div class="modal-heading"><div><h2 id="worker-jobs-modal-title">Trabajos de Tapicería</h2><p class="panel-description" id="worker-jobs-modal-description"></p></div><button class="close-button" data-close="worker-jobs-modal" aria-label="Cerrar">×</button></div>
+      <div class="worker-job-detail-list" id="worker-job-detail-list"></div>
+      <div class="empty-state" id="worker-job-detail-empty">No tiene trabajos registrados en Tapicería.</div>
     </div>
   </div>
   <div class="notice" id="notice" role="status" aria-live="polite"></div>
@@ -1468,6 +1498,29 @@
         $("#activity-empty").hidden = records.length > 0;
       }
 
+      function openWorkerJobs(employeeId) {
+        const employee = employeeById(employeeId);
+        if (!employee || employee.workplace !== "tapiceria") return;
+        const activeJobs = state.upholsteryJobs
+          .filter((job) => job.status !== "completado" && (
+            job.assigneeId === employee.id ||
+            state.upholsteryJobRecords.some((record) => record.jobId === job.id && record.employeeId === employee.id)
+          ))
+          .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+        $("#worker-jobs-modal-title").textContent = "Trabajos de " + employee.name;
+        $("#worker-jobs-modal-description").textContent = activeJobs.length +
+          (activeJobs.length === 1 ? " trabajo activo en Tapicería." : " trabajos activos en Tapicería.");
+        $("#worker-job-detail-list").innerHTML = activeJobs.map((job) => {
+          const status = job.status === "en-proceso" ? "En proceso" : "Pendiente";
+          return `<article class="worker-job-detail">
+            <div><strong>${escapeHtml(job.name)}</strong><span>${escapeHtml(job.code)} · ${escapeHtml(status)}</span><span>Actualizado: ${escapeHtml(formatTime(job.updatedAt))}</span></div>
+            <button class="button button-secondary view-worker-job-qr" type="button" data-id="${escapeHtml(job.id)}">Ver QR</button>
+          </article>`;
+        }).join("");
+        $("#worker-job-detail-empty").hidden = activeJobs.length > 0;
+        $("#worker-jobs-modal").classList.add("open");
+      }
+
       function renderEmployees() {
         const query = $("#employee-search").value.trim().toLocaleLowerCase("es-MX");
         const matching = state.employees.filter((employee) =>
@@ -1484,10 +1537,13 @@
             ? (account.role === "admin" ? "Administrador" : "Empleado") + " · " + account.email
             : "Sin acceso asignado";
           const salary = Number(employee.salary || 0);
+          const employeeName = employee.workplace === "tapiceria"
+            ? `<button class="employee-link worker-jobs-link" type="button" data-id="${escapeHtml(employee.id)}" title="Ver trabajos de Tapicería">${escapeHtml(employee.name)}</button>`
+            : `<strong>${escapeHtml(employee.name)}</strong>`;
           return `
             <article class="employee-card">
               <div class="avatar">${escapeHtml(initials(employee.name))}</div>
-              <div class="employee-info"><strong>${escapeHtml(employee.name)}</strong><span>Sección: ${escapeHtml(workplaceLabel(employee.workplace))} · ${escapeHtml(employee.area || "Sin área")} · ${escapeHtml(employee.code)}</span><span>${escapeHtml(accessLabel)}</span><span>Sueldo semanal: ${escapeHtml(formatCurrency(salary))}</span></div>
+              <div class="employee-info">${employeeName}<span>Sección: ${escapeHtml(workplaceLabel(employee.workplace))} · ${escapeHtml(employee.area || "Sin área")} · ${escapeHtml(employee.code)}</span><span>${escapeHtml(accessLabel)}</span><span>Sueldo semanal: ${escapeHtml(formatCurrency(salary))}</span></div>
               <div class="employee-actions">
                 <button class="button button-secondary show-qr show-qr-button" data-id="${escapeHtml(employee.id)}" aria-label="Mostrar QR de ${escapeHtml(employee.name)}" title="Mostrar QR">▦ &nbsp; Mostrar QR</button>
                 <button class="icon-button assign-access" data-id="${escapeHtml(employee.id)}" aria-label="${hasAccess ? "Editar acceso y sección" : "Asignar acceso y sección"} de ${escapeHtml(employee.name)}" title="${hasAccess ? "Editar acceso y sección" : "Asignar acceso y sección"}">${hasAccess ? "✎" : "✉"}</button>
@@ -1794,6 +1850,15 @@
         return code;
       }
 
+      function getJobEconomics(job) {
+        const charged = Number(job.chargedAmount || 0);
+        const material = Number(job.materialCost || 0);
+        const percentage = Math.max(0, Math.min(100, Number(job.workerPercentage || 0)));
+        const profit = charged - material;
+        const workerPay = profit > 0 ? profit * percentage / 100 : 0;
+        return { charged, material, percentage, profit, workerPay };
+      }
+
       function renderUpholsteryJobs() {
         const assigneeSelect = $("#upholstery-job-assignee");
         const currentAssignee = assigneeSelect.value;
@@ -1813,9 +1878,25 @@
           const assignee = employeeById(job.assigneeId);
           const status = job.status === "completado" ? "Completado" : job.status === "en-proceso" ? "En proceso" : "Pendiente";
           const photo = job.finishPhoto ? `<img class="worker-job-photo" src="${job.finishPhoto}" alt="Trabajo terminado">` : "";
-          return `<tr><td><strong>${escapeHtml(job.name)}</strong><span class="person-id">${escapeHtml(job.code)}${assignee ? " · " + escapeHtml(assignee.name) : ""}</span></td><td>${escapeHtml(status)}${photo}</td><td>${escapeHtml(formatTime(job.updatedAt))}</td><td><button class="button button-secondary show-job-qr" type="button" data-id="${escapeHtml(job.id)}">Mostrar QR</button></td></tr>`;
+          const assigneeName = assignee
+            ? `<button class="employee-link worker-jobs-link" type="button" data-id="${escapeHtml(assignee.id)}">${escapeHtml(assignee.name)}</button>`
+            : "Sin asignar";
+          const economics = getJobEconomics(job);
+          return `<tr><td><strong>${escapeHtml(job.name)}</strong><span class="person-id">${escapeHtml(job.code)} · ${assigneeName}</span></td><td>${escapeHtml(status)}${photo}</td><td>${escapeHtml(formatCurrency(economics.charged))}</td><td>${escapeHtml(formatCurrency(economics.material))}</td><td>${escapeHtml(formatCurrency(economics.profit))}</td><td>${economics.percentage.toFixed(2)}%</td><td>${escapeHtml(formatCurrency(economics.workerPay))}</td><td>${escapeHtml(formatTime(job.updatedAt))}</td><td><button class="button button-secondary edit-job-payment" type="button" data-id="${escapeHtml(job.id)}">Pago</button> <button class="button button-secondary show-job-qr" type="button" data-id="${escapeHtml(job.id)}">QR</button></td></tr>`;
         }).join("");
         $("#upholstery-job-empty").hidden = jobs.length > 0;
+        const totals = jobs.reduce((sum, job) => {
+          const economics = getJobEconomics(job);
+          sum.charged += economics.charged;
+          sum.material += economics.material;
+          sum.profit += economics.profit;
+          sum.workerPay += economics.workerPay;
+          return sum;
+        }, { charged: 0, material: 0, profit: 0, workerPay: 0 });
+        $("#upholstery-total-charged").textContent = formatCurrency(totals.charged);
+        $("#upholstery-total-material").textContent = formatCurrency(totals.material);
+        $("#upholstery-total-profit").textContent = formatCurrency(totals.profit);
+        $("#upholstery-total-worker-pay").textContent = formatCurrency(totals.workerPay);
       }
 
       function showJobQr(jobId) {
@@ -2362,6 +2443,8 @@
       });
 
       $("#employees-list").addEventListener("click", (event) => {
+        const workerJobsLink = event.target.closest(".worker-jobs-link");
+        if (workerJobsLink) openWorkerJobs(workerJobsLink.dataset.id);
         const qrButton = event.target.closest(".show-qr");
         if (qrButton) showQr(qrButton.dataset.id);
         const accessButton = event.target.closest(".assign-access");
@@ -2400,8 +2483,41 @@
         }
       });
 
+      function updateUpholsteryEconomicsPreview() {
+        const charged = Number($("#upholstery-job-charged").value || 0);
+        const material = Number($("#upholstery-job-material").value || 0);
+        const percentage = Number($("#upholstery-job-percentage").value || 0);
+        const profit = charged - material;
+        const workerPay = profit > 0 ? profit * percentage / 100 : 0;
+        $("#upholstery-economics-preview").textContent =
+          "Ganancia: " + formatCurrency(profit) + " · Pago al trabajador: " + formatCurrency(workerPay);
+      }
+
+      function openEditJobPayment(jobId) {
+        const job = state.upholsteryJobs.find((item) => item.id === jobId);
+        if (!job) return;
+        $("#upholstery-job-form").reset();
+        $("#upholstery-job-id").value = job.id;
+        $("#upholstery-job-modal-title").textContent = "Editar pago del trabajo";
+        $("#upholstery-job-name").value = job.name;
+        $("#upholstery-job-code").value = job.code;
+        $("#upholstery-job-assignee").value = job.assigneeId || "";
+        $("#upholstery-job-charged").value = Number(job.chargedAmount || 0).toFixed(2);
+        $("#upholstery-job-material").value = Number(job.materialCost || 0).toFixed(2);
+        $("#upholstery-job-percentage").value = Number(job.workerPercentage || 0).toFixed(2);
+        updateUpholsteryEconomicsPreview();
+        $("#upholstery-job-modal").classList.add("open");
+      }
+
+      $("#upholstery-job-charged").addEventListener("input", updateUpholsteryEconomicsPreview);
+      $("#upholstery-job-material").addEventListener("input", updateUpholsteryEconomicsPreview);
+      $("#upholstery-job-percentage").addEventListener("input", updateUpholsteryEconomicsPreview);
+
       $("#add-upholstery-job").addEventListener("click", () => {
         $("#upholstery-job-form").reset();
+        $("#upholstery-job-id").value = "";
+        $("#upholstery-job-modal-title").textContent = "Nuevo trabajo de tapicería";
+        updateUpholsteryEconomicsPreview();
         $("#upholstery-job-modal").classList.add("open");
         renderUpholsteryJobs();
       });
@@ -2410,35 +2526,68 @@
         const name = $("#upholstery-job-name").value.trim();
         if (!name) return;
         const code = ($("#upholstery-job-code").value.trim().toUpperCase() || nextJobCode());
-        if (state.upholsteryJobs.some((job) => job.code.toLocaleLowerCase("es-MX") === code.toLocaleLowerCase("es-MX"))) {
+        const jobId = $("#upholstery-job-id").value;
+        if (state.upholsteryJobs.some((job) => job.id !== jobId && job.code.toLocaleLowerCase("es-MX") === code.toLocaleLowerCase("es-MX"))) {
           showNotice("Ese código ya pertenece a otro trabajo.", true);
           return;
         }
         const assigneeId = $("#upholstery-job-assignee").value || null;
         if (assigneeId) {
           const activeJob = getActiveWorkerJob(assigneeId);
-          if (activeJob) {
+          if (activeJob && activeJob.id !== jobId) {
             showNotice("Este empleado tiene el trabajo " + activeJob.code + " activo. Debe terminarlo con una foto.", true);
             return;
           }
         }
+        const chargedAmount = Number($("#upholstery-job-charged").value);
+        const materialCost = Number($("#upholstery-job-material").value);
+        const workerPercentage = Number($("#upholstery-job-percentage").value);
+        if (!Number.isFinite(chargedAmount) || chargedAmount < 0 ||
+            !Number.isFinite(materialCost) || materialCost < 0 ||
+            !Number.isFinite(workerPercentage) || workerPercentage < 0 || workerPercentage > 100) {
+          showNotice("Ingresa montos válidos y un porcentaje entre 0 y 100.", true);
+          return;
+        }
         const now = new Date().toISOString();
-        state.upholsteryJobs.push({
-          id: createId(),
-          code,
-          name,
-          assigneeId,
-          status: "pendiente",
-          createdAt: now,
-          updatedAt: now
-        });
+        if (jobId) {
+          const job = state.upholsteryJobs.find((item) => item.id === jobId);
+          if (!job) return;
+          job.code = code;
+          job.name = name;
+          job.assigneeId = assigneeId;
+          job.chargedAmount = chargedAmount;
+          job.materialCost = materialCost;
+          job.workerPercentage = workerPercentage;
+          job.updatedAt = now;
+        } else {
+          state.upholsteryJobs.push({
+            id: createId(),
+            code,
+            name,
+            assigneeId,
+            chargedAmount,
+            materialCost,
+            workerPercentage,
+            status: "pendiente",
+            createdAt: now,
+            updatedAt: now
+          });
+        }
         saveState();
         $("#upholstery-job-modal").classList.remove("open");
         renderUpholsteryJobs();
-        showNotice("Trabajo creado y listo para generar su QR.");
+        showNotice(jobId ? "Datos de pago del trabajo actualizados." : "Trabajo creado y listo para generar su QR.");
       });
       $("#upholstery-job-body").addEventListener("click", (event) => {
+        const workerJobsLink = event.target.closest(".worker-jobs-link");
+        if (workerJobsLink) openWorkerJobs(workerJobsLink.dataset.id);
+        const editPaymentButton = event.target.closest(".edit-job-payment");
+        if (editPaymentButton) openEditJobPayment(editPaymentButton.dataset.id);
         const qrButton = event.target.closest(".show-job-qr");
+        if (qrButton) showJobQr(qrButton.dataset.id);
+      });
+      $("#worker-job-detail-list").addEventListener("click", (event) => {
+        const qrButton = event.target.closest(".view-worker-job-qr");
         if (qrButton) showJobQr(qrButton.dataset.id);
       });
       $("#start-job-scan").addEventListener("click", () => startJobScanner("admin-job-reader", "job-scanner-placeholder", "start-job-scan", "stop-job-scan", "admin"));
