@@ -254,6 +254,11 @@
     .auth-card .subtitle { line-height: 1.6; margin-bottom: 22px; }
     .auth-card .field { margin-bottom: 15px; }
     .auth-card .field input { width: 100%; }
+    .login-workplace { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin: 0 0 15px; padding: 0; border: 0; }
+    .login-workplace legend { margin-bottom: 7px; color: #59665f; font-size: 11px; font-weight: 600; }
+    .login-workplace label { display: flex; align-items: center; justify-content: center; gap: 7px; border: 1px solid #dfe5e0; border-radius: 8px; padding: 10px; color: var(--green-dark); background: #fff; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .login-workplace label:has(input:checked) { border-color: #80a991; background: var(--green-pale); }
+    .login-workplace input { width: auto !important; margin: 0; accent-color: var(--green); }
     .auth-submit { width: 100%; margin-top: 5px; padding: 12px; }
     .auth-error { display: none; color: var(--red); font-size: 11px; margin: -3px 0 12px; }
     .auth-error.show { display: block; }
@@ -319,6 +324,11 @@
       <h1 id="auth-title">Inicia sesión</h1>
       <p class="subtitle" id="auth-description">Ingresa tus datos para administrar la asistencia de tu equipo.</p>
       <form id="auth-form">
+        <fieldset class="login-workplace" id="auth-workplace-field" hidden>
+          <legend>Sección de trabajo</legend>
+          <label><input type="radio" name="auth-workplace" value="tienda" checked> Tienda</label>
+          <label><input type="radio" name="auth-workplace" value="taller"> Taller</label>
+        </fieldset>
         <div class="field"><label for="auth-email">Correo electrónico</label><input id="auth-email" name="email" type="email" autocomplete="email" maxlength="254" required placeholder="tu@correo.com"></div>
         <div class="field" id="auth-username-field"><label for="auth-username">Usuario del administrador</label><input id="auth-username" name="username" autocomplete="username" minlength="3" maxlength="40" required placeholder="Tu usuario"></div>
         <div class="field"><label for="auth-password">Contraseña</label><input id="auth-password" name="password" type="password" autocomplete="current-password" minlength="8" required placeholder="Mínimo 8 caracteres"></div>
@@ -603,6 +613,7 @@
           <div class="field"><label for="employee-password">Contraseña inicial *</label><input id="employee-password" type="password" autocomplete="new-password" minlength="8" required placeholder="Mínimo 8 caracteres"></div>
           <div class="field"><label for="employee-area">Área o puesto</label><input id="employee-area" maxlength="60" placeholder="Ej. Costura"></div>
           <div class="field"><label for="employee-code">Código (opcional)</label><input id="employee-code" maxlength="24" placeholder="Se genera automáticamente"></div>
+          <div class="field full"><label for="employee-workplace">Tienda o taller *</label><select id="employee-workplace" required><option value="">Selecciona una sección</option><option value="tienda">Tienda</option><option value="taller">Taller</option></select></div>
           <div class="field full"><label for="employee-salary">Sueldo semanal *</label><input id="employee-salary" type="number" min="0" step="0.01" value="0" required placeholder="Ej. 2500.00"></div>
         </div>
         <p class="auth-note">El acceso se crea junto con la ficha. El administrador podrá usar el panel completo; el empleado verá únicamente su QR.</p>
@@ -623,6 +634,7 @@
         <input id="worker-access-id" type="hidden">
         <div class="field"><label for="worker-access-email">Correo electrónico *</label><input id="worker-access-email" type="email" autocomplete="email" maxlength="254" required placeholder="persona@correo.com"></div>
         <div class="field"><label for="worker-access-role">Tipo de acceso *</label><select id="worker-access-role" required><option value="worker">Empleado — solo su QR</option><option value="admin">Administrador — acceso completo</option></select></div>
+        <div class="field"><label for="worker-workplace">Tienda o taller *</label><select id="worker-workplace" required><option value="">Selecciona una sección</option><option value="tienda">Tienda</option><option value="taller">Taller</option></select></div>
         <div class="field"><label for="worker-access-password">Contraseña inicial *</label><input id="worker-access-password" type="password" autocomplete="new-password" minlength="8" placeholder="Mínimo 8 caracteres"></div>
         <div class="field"><label for="worker-salary">Sueldo semanal *</label><input id="worker-salary" type="number" min="0" step="0.01" value="0" required placeholder="Ej. 2500.00"></div>
         <p class="auth-note" id="worker-access-note">El administrador podrá usar el panel completo; el empleado verá únicamente su QR.</p>
@@ -743,6 +755,7 @@
       function setAuthMode(isSetup, legacyUsernameRequired) {
         $("#auth-eyebrow").textContent = isSetup ? "Primera configuración" : "Acceso privado";
         $("#auth-title").textContent = isSetup ? "Crea tu acceso" : "Inicia sesión";
+        $("#auth-workplace-field").hidden = isSetup;
         $("#auth-confirm-field").hidden = !isSetup;
         $("#auth-confirm").required = isSetup;
         $("#auth-username-field").hidden = !isSetup && !legacyUsernameRequired;
@@ -750,7 +763,7 @@
         $("#auth-password").autocomplete = isSetup ? "new-password" : "current-password";
         $("#auth-description").textContent = isSetup
           ? "Crea el acceso de administrador. Después podrás asignar accesos a los trabajadores."
-          : "Inicia sesión con tu correo y contraseña. Cada trabajador verá únicamente su propio código QR.";
+          : "Elige Tienda o Taller y entra con tu correo y contraseña. Cada trabajador verá únicamente su propio código QR.";
         $("#auth-submit").textContent = isSetup ? "Crear acceso" : "Iniciar sesión";
         $("#auth-error").classList.remove("show");
       }
@@ -787,7 +800,7 @@
             return;
           }
           $("#worker-name").textContent = employee.name;
-          $("#worker-details").textContent = employee.code + (employee.area ? " · " + employee.area : "") + " — Muestra este código al administrador para registrar tu asistencia.";
+          $("#worker-details").textContent = "Sección: " + workplaceLabel(employee.workplace) + " · " + employee.code + (employee.area ? " · " + employee.area : "") + " — Muestra este código al administrador para registrar tu asistencia.";
           $("#worker-qr").innerHTML = "";
           if (!window.QRCode) {
             $("#worker-qr").textContent = "No se pudo cargar el generador de códigos QR.";
@@ -883,6 +896,12 @@
 
       function formatCurrency(amount) {
         return new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(Number(amount) || 0);
+      }
+
+      function workplaceLabel(workplace) {
+        if (workplace === "tienda") return "Tienda";
+        if (workplace === "taller") return "Taller";
+        return "Sin asignar";
       }
 
       function getWorkdaysElapsed() {
@@ -1193,7 +1212,8 @@
         const matching = state.employees.filter((employee) =>
           employee.name.toLocaleLowerCase("es-MX").includes(query) ||
           employee.code.toLocaleLowerCase("es-MX").includes(query) ||
-          employee.area.toLocaleLowerCase("es-MX").includes(query)
+          employee.area.toLocaleLowerCase("es-MX").includes(query) ||
+          workplaceLabel(employee.workplace).toLocaleLowerCase("es-MX").includes(query)
         );
         $("#employee-count-label").textContent = state.employees.length + (state.employees.length === 1 ? " trabajador" : " trabajadores");
         $("#employees-list").innerHTML = matching.map((employee) => {
@@ -1206,10 +1226,10 @@
           return `
             <article class="employee-card">
               <div class="avatar">${escapeHtml(initials(employee.name))}</div>
-              <div class="employee-info"><strong>${escapeHtml(employee.name)}</strong><span>${escapeHtml(employee.area || "Sin área")} · ${escapeHtml(employee.code)}</span><span>${escapeHtml(accessLabel)}</span><span>Sueldo semanal: ${escapeHtml(formatCurrency(salary))}</span></div>
+              <div class="employee-info"><strong>${escapeHtml(employee.name)}</strong><span>Sección: ${escapeHtml(workplaceLabel(employee.workplace))} · ${escapeHtml(employee.area || "Sin área")} · ${escapeHtml(employee.code)}</span><span>${escapeHtml(accessLabel)}</span><span>Sueldo semanal: ${escapeHtml(formatCurrency(salary))}</span></div>
               <div class="employee-actions">
                 <button class="button button-secondary show-qr show-qr-button" data-id="${escapeHtml(employee.id)}" aria-label="Mostrar QR de ${escapeHtml(employee.name)}" title="Mostrar QR">▦ &nbsp; Mostrar QR</button>
-                <button class="icon-button assign-access" data-id="${escapeHtml(employee.id)}" aria-label="${hasAccess ? "Editar" : "Asignar"} acceso de ${escapeHtml(employee.name)}" title="${hasAccess ? "Editar acceso" : "Asignar acceso"}">${hasAccess ? "✎" : "✉"}</button>
+                <button class="icon-button assign-access" data-id="${escapeHtml(employee.id)}" aria-label="${hasAccess ? "Editar acceso y sección" : "Asignar acceso y sección"} de ${escapeHtml(employee.name)}" title="${hasAccess ? "Editar acceso y sección" : "Asignar acceso y sección"}">${hasAccess ? "✎" : "✉"}</button>
                 <button class="icon-button delete delete-employee" data-id="${escapeHtml(employee.id)}" aria-label="Eliminar a ${escapeHtml(employee.name)}" title="Eliminar">×</button>
               </div>
             </article>`;
@@ -1424,7 +1444,11 @@
         $("#report-loans-empty").hidden = loans.length > 0;
       }
 
-      async function createEmployee(name, email, role, password, area, requestedCode, salary) {
+      async function createEmployee(name, email, role, password, area, requestedCode, salary, workplace) {
+        if (workplace !== "tienda" && workplace !== "taller") {
+          showNotice("Selecciona si el trabajador pertenece a Tienda o Taller.", true);
+          return false;
+        }
         const code = (requestedCode || "").trim().toUpperCase() || nextEmployeeCode();
         if (state.employees.some((employee) => employee.code.toLocaleLowerCase("es-MX") === code.toLocaleLowerCase("es-MX"))) {
           showNotice("Ese código ya está asignado a otro trabajador.", true);
@@ -1441,7 +1465,7 @@
           showNotice("La contraseña debe tener al menos 8 caracteres.", true);
           return false;
         }
-        const employee = { id: createId(), code, name: name.trim(), area: area.trim(), salary: Number(salary) || 0 };
+        const employee = { id: createId(), code, name: name.trim(), area: area.trim(), salary: Number(salary) || 0, workplace };
         const salt = createPasswordSalt();
         const hash = await hashPassword(password, salt);
         const account = { employeeId: employee.id, email: normalizedEmail, role: role === "admin" ? "admin" : "worker", salt, hash };
@@ -1609,6 +1633,7 @@
         $("#worker-access-description").textContent = employee.name + " · " + employee.code;
         $("#worker-access-email").value = account ? account.email : "";
         $("#worker-access-role").value = account ? account.role : "worker";
+        $("#worker-workplace").value = employee.workplace || "";
         $("#worker-salary").value = Number(employee.salary || 0).toFixed(2);
         $("#worker-access-password").required = !account;
         $("#worker-access-password").placeholder = account ? "Deja vacío para conservarla" : "Mínimo 8 caracteres";
@@ -1775,7 +1800,8 @@
             $("#employee-password").value,
             $("#employee-area").value,
             $("#employee-code").value,
-            $("#employee-salary").value
+            $("#employee-salary").value,
+            $("#employee-workplace").value
           );
           if (!created) return;
           $("#employee-modal").classList.remove("open");
@@ -1800,11 +1826,19 @@
         const role = $("#worker-access-role").value === "admin" ? "admin" : "worker";
         const password = $("#worker-access-password").value;
         const salary = Number($("#worker-salary").value);
+        const workplace = $("#worker-workplace").value;
         if (!Number.isFinite(salary) || salary < 0) {
           showNotice("El sueldo semanal debe ser una cantidad válida.", true);
           return;
         }
+        if (workplace !== "tienda" && workplace !== "taller") {
+          showNotice("Selecciona si el trabajador pertenece a Tienda o Taller.", true);
+          return;
+        }
         const existing = state.accounts.find((account) => account.employeeId === employeeId);
+        const previousAccount = existing ? Object.assign({}, existing) : null;
+        const previousSalary = employee.salary;
+        const previousWorkplace = employee.workplace;
         const adminConfig = readAuthConfig();
         if (adminConfig.email && email === adminConfig.email.toLocaleLowerCase("es-MX")) {
           showNotice("Ese correo ya está asignado al administrador.", true);
@@ -1833,6 +1867,7 @@
           if (index === -1) state.accounts.push(credentials);
           else state.accounts[index] = credentials;
           employee.salary = Math.round(salary * 100) / 100;
+          employee.workplace = workplace;
           saveState();
           $("#worker-access-modal").classList.remove("open");
           render();
@@ -1842,6 +1877,11 @@
             showLogin();
           }
         } catch (error) {
+          const currentIndex = state.accounts.findIndex((account) => account.employeeId === employeeId);
+          if (previousAccount && currentIndex !== -1) state.accounts[currentIndex] = previousAccount;
+          else if (!previousAccount && currentIndex !== -1) state.accounts.splice(currentIndex, 1);
+          employee.salary = previousSalary;
+          employee.workplace = previousWorkplace;
           showNotice("No se pudo guardar el acceso: " + error.message, true);
         } finally {
           submitButton.disabled = false;
@@ -1979,11 +2019,23 @@
           const account = state.accounts.find((item) => item.email.toLocaleLowerCase("es-MX") === email);
           if (account) {
             const accountHash = await hashPassword(password, account.salt);
-            if (accountHash !== account.hash || !employeeById(account.employeeId)) {
+            const employee = employeeById(account.employeeId);
+            if (accountHash !== account.hash || !employee) {
               showAuthError("Correo o contraseña incorrectos.");
               return;
             }
             const role = account.role === "admin" ? "admin" : "worker";
+            if (role === "worker") {
+              const selectedWorkplace = $('input[name="auth-workplace"]:checked').value;
+              if (!employee.workplace) {
+                showAuthError("Tu acceso aún no está asignado a Tienda o Taller. Pide al administrador que lo configure.");
+                return;
+              }
+              if (employee.workplace !== selectedWorkplace) {
+                showAuthError("Este acceso pertenece a " + workplaceLabel(employee.workplace) + ". Selecciona esa sección para continuar.");
+                return;
+              }
+            }
             sessionStorage.setItem(SESSION_KEY, role + ":" + account.employeeId);
             showApp({ role, employeeId: account.employeeId });
             return;
