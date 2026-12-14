@@ -762,6 +762,7 @@
       let jobScanner = null;
       let workerJobScanner = null;
       let lastScanned = { code: "", at: 0 };
+      let lastJobScanned = { code: "", at: 0 };
       let noticeTimer;
       let activeSession = null;
       let arrivalRefreshMinute = "";
@@ -1643,16 +1644,24 @@
           $("#qr-code").textContent = "No se pudo cargar el generador QR.";
           return;
         }
-        new QRCode($("#qr-code"), { text: "TRABAJO:" + job.id, width: 150, height: 150, colorDark: "#173e31", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.H });
+        new QRCode($("#qr-code"), { text: "TRABAJO:" + job.code, width: 150, height: 150, colorDark: "#173e31", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.H });
       }
 
       function recordJobScan(rawCode) {
-        const code = (rawCode || "").trim();
+        loadState();
+        const code = String(rawCode || "").trim().replace(/^["']|["']$/g, "").replace(/\s+/g, " ").trim();
         if (!code) {
           showNotice("Escanea o escribe el código del trabajo.", true);
           return;
         }
-        const normalized = code.replace(/^TRABAJO:/i, "").trim().toLocaleLowerCase("es-MX");
+        const normalized = code
+          .replace(/^TRABAJO\s*[:=-]\s*/i, "")
+          .replace(/^TRABAJO\s+/i, "")
+          .trim()
+          .toLocaleLowerCase("es-MX");
+        const nowMs = Date.now();
+        if (lastJobScanned.code === normalized && nowMs - lastJobScanned.at < 1500) return;
+        lastJobScanned = { code: normalized, at: nowMs };
         const job = state.upholsteryJobs.find((item) =>
           item.id.toLocaleLowerCase("es-MX") === normalized ||
           item.code.toLocaleLowerCase("es-MX") === normalized
@@ -2376,6 +2385,13 @@
       render();
       initializeAuth();
       setInterval(refreshArrivalDisplays, 1000);
+
+      window.addEventListener("storage", (event) => {
+        if (event.key !== STORAGE_KEY) return;
+        loadState();
+        if (activeSession && activeSession.role === "worker") showApp(activeSession);
+        else if (activeSession && activeSession.role === "admin") render();
+      });
 
       window.addEventListener("beforeunload", () => {
         if (scanner && scanner.isScanning) scanner.stop().catch(() => {});
