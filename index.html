@@ -254,7 +254,7 @@
     .auth-card .subtitle { line-height: 1.6; margin-bottom: 22px; }
     .auth-card .field { margin-bottom: 15px; }
     .auth-card .field input { width: 100%; }
-    .login-workplace { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin: 0 0 15px; padding: 0; border: 0; }
+    .login-workplace { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin: 0 0 15px; padding: 0; border: 0; }
     .login-workplace legend { margin-bottom: 7px; color: #59665f; font-size: 11px; font-weight: 600; }
     .login-workplace label { display: flex; align-items: center; justify-content: center; gap: 7px; border: 1px solid #dfe5e0; border-radius: 8px; padding: 10px; color: var(--green-dark); background: #fff; font-size: 12px; font-weight: 700; cursor: pointer; }
     .login-workplace label:has(input:checked) { border-color: #80a991; background: var(--green-pale); }
@@ -269,6 +269,10 @@
     .worker-card h1 { font-size: 23px; }
     .worker-qr { display: grid; place-items: center; min-height: 220px; margin: 18px 0; padding: 18px; border: 1px solid var(--line); border-radius: 12px; }
     .worker-qr img, .worker-qr canvas { max-width: 100%; }
+    .job-scanner { margin: 18px 0; padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: #f9fbf9; }
+    .job-scanner h2 { font-size: 15px; }
+    .job-scanner-box { min-height: 210px; border: 1px dashed #cbd8ce; border-radius: 10px; overflow: hidden; margin-top: 12px; }
+    #worker-job-reader { width: 100%; }
     .logout-button { margin-top: 12px; color: #d3e1d9; border: 0; background: transparent; padding: 11px 12px; border-radius: 9px; text-align: left; font-size: 12px; }
     .logout-button:hover { color: #fff; background: rgba(255,255,255,.12); }
     @media (max-width: 1000px) {
@@ -328,6 +332,7 @@
           <legend>Sección de trabajo</legend>
           <label><input type="radio" name="auth-workplace" value="tienda" checked> Tienda</label>
           <label><input type="radio" name="auth-workplace" value="taller"> Taller</label>
+          <label><input type="radio" name="auth-workplace" value="tapiceria"> Tapicería</label>
         </fieldset>
         <div class="field"><label for="auth-email">Correo electrónico</label><input id="auth-email" name="email" type="email" autocomplete="email" maxlength="254" required placeholder="tu@correo.com"></div>
         <div class="field" id="auth-username-field"><label for="auth-username">Usuario del administrador</label><input id="auth-username" name="username" autocomplete="username" minlength="3" maxlength="40" required placeholder="Tu usuario"></div>
@@ -349,6 +354,7 @@
         <div class="nav-label">Menú principal</div>
         <button class="nav-button active" data-page="dashboard"><span class="nav-icon">▦</span>Resumen</button>
         <button class="nav-button" data-page="employees"><span class="nav-icon">♙</span>Trabajadores</button>
+        <button class="nav-button" data-page="upholstery"><span class="nav-icon">▣</span>Tapicería</button>
         <button class="nav-button" data-page="loans"><span class="nav-icon">$</span>Préstamos</button>
         <button class="nav-button" data-page="calendar"><span class="nav-icon">▦</span>Calendario</button>
         <button class="nav-button" data-page="reports"><span class="nav-icon">▤</span>Reportes</button>
@@ -468,6 +474,47 @@
         </section>
       </section>
 
+      <section id="page-upholstery" class="page">
+        <header class="topbar">
+          <div><div class="eyebrow">Control de producción</div><h1>Tapicería</h1><p class="subtitle">Registra trabajos por QR sin mostrar cuánto se pagará.</p></div>
+          <button class="button button-primary" id="add-upholstery-job" type="button">＋ &nbsp; Nuevo trabajo</button>
+        </header>
+        <div class="dashboard-grid">
+          <section class="panel">
+            <div class="panel-header"><div><h2>Escanear trabajo</h2><p class="panel-description">QR de Tapicería</p></div></div>
+            <div class="job-scanner-box">
+              <div id="job-scanner-placeholder" class="scanner-placeholder">
+                <div class="scan-symbol">⌗</div>
+                <strong>Escáner listo</strong>
+                <span>Activa la cámara para registrar un trabajo.</span>
+              </div>
+              <div id="admin-job-reader" hidden></div>
+            </div>
+            <div class="scanner-actions">
+              <button id="start-job-scan" class="button button-primary" type="button">▣ &nbsp; Abrir cámara</button>
+              <button id="stop-job-scan" class="button button-secondary" type="button" hidden>Detener</button>
+            </div>
+            <form class="manual-entry" id="manual-job-form">
+              <label for="manual-job-code">Código del trabajo</label>
+              <div class="input-row">
+                <input id="manual-job-code" autocomplete="off" placeholder="Ej. TAP-0001 o código QR">
+                <button class="button button-secondary" type="submit">Registrar</button>
+              </div>
+            </form>
+          </section>
+          <section class="panel">
+            <div class="panel-header"><div><h2>Trabajos activos</h2><p class="panel-description" id="upholstery-job-count">0 trabajos</p></div></div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Trabajo</th><th>Estado</th><th>Actualización</th><th>QR</th></tr></thead>
+                <tbody id="upholstery-job-body"></tbody>
+              </table>
+              <div id="upholstery-job-empty" class="empty-state">Aún no hay trabajos de tapicería.</div>
+            </div>
+          </section>
+        </div>
+      </section>
+
       <section id="page-loans" class="page">
         <header class="topbar">
           <div><div class="eyebrow">Préstamos al personal</div><h1>Préstamos</h1><p class="subtitle">Registra el dinero entregado a cada trabajador.</p></div>
@@ -574,6 +621,29 @@
         <p id="arrival-timer-message">La tolerancia comienza a las 09:00.</p>
       </section>
       <div class="worker-qr" id="worker-qr"></div>
+      <section class="job-scanner" id="worker-job-scanner" aria-labelledby="worker-job-scanner-title" hidden>
+        <h2 id="worker-job-scanner-title">Escanear trabajo de tapicería</h2>
+        <p class="panel-description">Registra el trabajo que estás realizando. No se muestra el pago.</p>
+        <div class="job-scanner-box">
+          <div id="worker-job-placeholder" class="scanner-placeholder">
+            <div class="scan-symbol">⌗</div>
+            <strong>Escáner listo</strong>
+            <span>Escanea el QR del trabajo asignado.</span>
+          </div>
+          <div id="worker-job-reader" hidden></div>
+        </div>
+        <div class="scanner-actions">
+          <button id="start-worker-job-scan" class="button button-primary" type="button">▣ &nbsp; Abrir cámara</button>
+          <button id="stop-worker-job-scan" class="button button-secondary" type="button" hidden>Detener</button>
+        </div>
+        <form class="manual-entry" id="manual-worker-job-form">
+          <label for="manual-worker-job-code">Código del trabajo</label>
+          <div class="input-row">
+            <input id="manual-worker-job-code" autocomplete="off" placeholder="Código QR del trabajo">
+            <button class="button button-secondary" type="submit">Registrar</button>
+          </div>
+        </form>
+      </section>
       <section class="calendar-widget" aria-labelledby="worker-calendar-title">
         <h2 id="worker-calendar-title">Calendario del equipo</h2>
         <div class="calendar-toolbar">
@@ -601,6 +671,19 @@
     </div>
   </section>
 
+  <div class="modal-backdrop" id="upholstery-job-modal" role="dialog" aria-modal="true" aria-labelledby="upholstery-job-modal-title">
+    <div class="modal">
+      <div class="modal-heading"><div><h2 id="upholstery-job-modal-title">Nuevo trabajo de tapicería</h2><p class="panel-description">Se genera un QR interno para el trabajo.</p></div><button class="close-button" data-close="upholstery-job-modal" aria-label="Cerrar">×</button></div>
+      <form id="upholstery-job-form">
+        <div class="form-grid">
+          <div class="field full"><label for="upholstery-job-name">Nombre o descripción *</label><input id="upholstery-job-name" maxlength="120" required placeholder="Ej. Reforzar sofá sala"></div>
+          <div class="field"><label for="upholstery-job-code">Código (opcional)</label><input id="upholstery-job-code" maxlength="24" placeholder="Se genera automáticamente"></div>
+          <div class="field"><label for="upholstery-job-assignee">Trabajador asignado</label><select id="upholstery-job-assignee"><option value="">Sin asignar</option></select></div>
+        </div>
+        <div class="modal-actions"><button type="button" class="button button-secondary" data-close="upholstery-job-modal">Cancelar</button><button type="submit" class="button button-primary">Crear trabajo</button></div>
+      </form>
+    </div>
+  </div>
   <div class="notice" id="notice" role="status" aria-live="polite"></div>
   <div class="modal-backdrop" id="employee-modal" role="dialog" aria-modal="true" aria-labelledby="employee-modal-title">
     <div class="modal">
@@ -613,7 +696,7 @@
           <div class="field"><label for="employee-password">Contraseña inicial *</label><input id="employee-password" type="password" autocomplete="new-password" minlength="8" required placeholder="Mínimo 8 caracteres"></div>
           <div class="field"><label for="employee-area">Área o puesto</label><input id="employee-area" maxlength="60" placeholder="Ej. Costura"></div>
           <div class="field"><label for="employee-code">Código (opcional)</label><input id="employee-code" maxlength="24" placeholder="Se genera automáticamente"></div>
-          <div class="field full"><label for="employee-workplace">Tienda o taller *</label><select id="employee-workplace" required><option value="">Selecciona una sección</option><option value="tienda">Tienda</option><option value="taller">Taller</option></select></div>
+          <div class="field full"><label for="employee-workplace">Sección *</label><select id="employee-workplace" required><option value="">Selecciona una sección</option><option value="tienda">Tienda</option><option value="taller">Taller</option><option value="tapiceria">Tapicería</option></select></div>
           <div class="field full"><label for="employee-salary">Sueldo semanal *</label><input id="employee-salary" type="number" min="0" step="0.01" value="0" required placeholder="Ej. 2500.00"></div>
         </div>
         <p class="auth-note">El acceso se crea junto con la ficha. El administrador podrá usar el panel completo; el empleado verá únicamente su QR.</p>
@@ -623,7 +706,7 @@
   </div>
   <div class="modal-backdrop" id="qr-modal" role="dialog" aria-modal="true" aria-labelledby="qr-title">
     <div class="modal">
-      <div class="modal-heading"><div><h2 id="qr-title">Código QR</h2><p class="panel-description">Código personal para marcar asistencia.</p></div><button class="close-button" data-close="qr-modal" aria-label="Cerrar">×</button></div>
+      <div class="modal-heading"><div><h2 id="qr-title">Código QR</h2><p class="panel-description" id="qr-description">Código personal para marcar asistencia.</p></div><button class="close-button" data-close="qr-modal" aria-label="Cerrar">×</button></div>
       <div class="qr-content"><div id="qr-code"></div><strong id="qr-employee-name"></strong><p id="qr-employee-code"></p><button class="button button-secondary" id="print-qr">Imprimir código</button></div>
     </div>
   </div>
@@ -634,7 +717,7 @@
         <input id="worker-access-id" type="hidden">
         <div class="field"><label for="worker-access-email">Correo electrónico *</label><input id="worker-access-email" type="email" autocomplete="email" maxlength="254" required placeholder="persona@correo.com"></div>
         <div class="field"><label for="worker-access-role">Tipo de acceso *</label><select id="worker-access-role" required><option value="worker">Empleado — solo su QR</option><option value="admin">Administrador — acceso completo</option></select></div>
-        <div class="field"><label for="worker-workplace">Tienda o taller *</label><select id="worker-workplace" required><option value="">Selecciona una sección</option><option value="tienda">Tienda</option><option value="taller">Taller</option></select></div>
+        <div class="field"><label for="worker-workplace">Sección *</label><select id="worker-workplace" required><option value="">Selecciona una sección</option><option value="tienda">Tienda</option><option value="taller">Taller</option><option value="tapiceria">Tapicería</option></select></div>
         <div class="field"><label for="worker-access-password">Contraseña inicial *</label><input id="worker-access-password" type="password" autocomplete="new-password" minlength="8" placeholder="Mínimo 8 caracteres"></div>
         <div class="field"><label for="worker-salary">Sueldo semanal *</label><input id="worker-salary" type="number" min="0" step="0.01" value="0" required placeholder="Ej. 2500.00"></div>
         <p class="auth-note" id="worker-access-note">El administrador podrá usar el panel completo; el empleado verá únicamente su QR.</p>
@@ -683,10 +766,12 @@
       const $ = (selector) => document.querySelector(selector);
       const $$ = (selector) => Array.from(document.querySelectorAll(selector));
       const today = localDateKey(new Date());
-      let state = { employees: [], records: [], accounts: [], arrivalNotices: [], calendarEvents: [], loans: [], weeklyClosures: [] };
+      let state = { employees: [], records: [], accounts: [], arrivalNotices: [], calendarEvents: [], loans: [], weeklyClosures: [], upholsteryJobs: [], upholsteryJobRecords: [] };
       let calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
       let calendarSelectedDate = today;
       let scanner = null;
+      let jobScanner = null;
+      let workerJobScanner = null;
       let lastScanned = { code: "", at: 0 };
       let noticeTimer;
       let activeSession = null;
@@ -717,7 +802,9 @@
             arrivalNotices: Array.isArray(parsed.arrivalNotices) ? parsed.arrivalNotices : [],
             calendarEvents: Array.isArray(parsed.calendarEvents) ? parsed.calendarEvents : [],
             loans: Array.isArray(parsed.loans) ? parsed.loans : [],
-            weeklyClosures: Array.isArray(parsed.weeklyClosures) ? parsed.weeklyClosures : []
+            weeklyClosures: Array.isArray(parsed.weeklyClosures) ? parsed.weeklyClosures : [],
+            upholsteryJobs: Array.isArray(parsed.upholsteryJobs) ? parsed.upholsteryJobs : [],
+            upholsteryJobRecords: Array.isArray(parsed.upholsteryJobRecords) ? parsed.upholsteryJobRecords : []
           };
         } catch (error) {
           showNotice("No se pudieron cargar los datos guardados: " + error.message, true);
@@ -763,7 +850,7 @@
         $("#auth-password").autocomplete = isSetup ? "new-password" : "current-password";
         $("#auth-description").textContent = isSetup
           ? "Crea el acceso de administrador. Después podrás asignar accesos a los trabajadores."
-          : "Elige Tienda o Taller y entra con tu correo y contraseña. Cada trabajador verá únicamente su propio código QR.";
+          : "Elige Tienda, Taller o Tapicería y entra con tu correo y contraseña. Cada trabajador verá únicamente su información operativa.";
         $("#auth-submit").textContent = isSetup ? "Crear acceso" : "Iniciar sesión";
         $("#auth-error").classList.remove("show");
       }
@@ -808,6 +895,7 @@
           } else {
             new QRCode($("#worker-qr"), { text: "ASISTENCIA:" + employee.id, width: 180, height: 180, colorDark: "#173e31", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.H });
           }
+          $("#worker-job-scanner").hidden = employee.workplace !== "tapiceria";
           renderEmployeeChat(employee.id);
           renderArrivalTimer();
           renderCalendarViews();
@@ -901,6 +989,7 @@
       function workplaceLabel(workplace) {
         if (workplace === "tienda") return "Tienda";
         if (workplace === "taller") return "Taller";
+        if (workplace === "tapiceria") return "Tapicería";
         return "Sin asignar";
       }
 
@@ -1028,6 +1117,7 @@
         renderArrivalNotices();
         renderActivity();
         renderEmployees();
+        renderUpholsteryJobs();
         fillDashboardQrPeople();
         fillReportPeople();
         renderReport();
@@ -1445,8 +1535,8 @@
       }
 
       async function createEmployee(name, email, role, password, area, requestedCode, salary, workplace) {
-        if (workplace !== "tienda" && workplace !== "taller") {
-          showNotice("Selecciona si el trabajador pertenece a Tienda o Taller.", true);
+        if (!["tienda", "taller", "tapiceria"].includes(workplace)) {
+          showNotice("Selecciona la sección del trabajador.", true);
           return false;
         }
         const code = (requestedCode || "").trim().toUpperCase() || nextEmployeeCode();
@@ -1523,6 +1613,134 @@
         showNotice(`${type === "entrada" ? "Entrada" : "Salida"} registrada para ${person.name} · ${formatTime(record.timestamp)}.`);
       }
 
+      function nextJobCode() {
+        let number = state.upholsteryJobs.length + 1;
+        let code = "TAP-" + String(number).padStart(4, "0");
+        while (state.upholsteryJobs.some((job) => job.code === code)) {
+          number += 1;
+          code = "TAP-" + String(number).padStart(4, "0");
+        }
+        return code;
+      }
+
+      function renderUpholsteryJobs() {
+        const assigneeSelect = $("#upholstery-job-assignee");
+        const currentAssignee = assigneeSelect.value;
+        assigneeSelect.innerHTML = '<option value="">Sin asignar</option>' +
+          state.employees
+            .filter((employee) => employee.workplace === "tapiceria")
+            .map((employee) => `<option value="${escapeHtml(employee.id)}">${escapeHtml(employee.name)} · ${escapeHtml(employee.code)}</option>`)
+            .join("");
+        if (state.employees.some((employee) => employee.id === currentAssignee)) assigneeSelect.value = currentAssignee;
+
+        const jobs = state.upholsteryJobs.slice().sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+        $("#upholstery-job-count").textContent = jobs.length + (jobs.length === 1 ? " trabajo" : " trabajos");
+        $("#upholstery-job-body").innerHTML = jobs.map((job) => {
+          const assignee = employeeById(job.assigneeId);
+          const status = job.status === "completado" ? "Completado" : job.status === "en-proceso" ? "En proceso" : "Pendiente";
+          return `<tr><td><strong>${escapeHtml(job.name)}</strong><span class="person-id">${escapeHtml(job.code)}${assignee ? " · " + escapeHtml(assignee.name) : ""}</span></td><td>${escapeHtml(status)}</td><td>${escapeHtml(formatTime(job.updatedAt))}</td><td><button class="button button-secondary show-job-qr" type="button" data-id="${escapeHtml(job.id)}">Mostrar QR</button></td></tr>`;
+        }).join("");
+        $("#upholstery-job-empty").hidden = jobs.length > 0;
+      }
+
+      function showJobQr(jobId) {
+        const job = state.upholsteryJobs.find((item) => item.id === jobId);
+        if (!job) return;
+        $("#qr-title").textContent = "QR del trabajo";
+        $("#qr-description").textContent = "Código para registrar el trabajo de tapicería.";
+        $("#qr-code").innerHTML = "";
+        $("#qr-employee-name").textContent = job.name;
+        $("#qr-employee-code").textContent = job.code;
+        $("#qr-modal").classList.add("open");
+        if (!window.QRCode) {
+          $("#qr-code").textContent = "No se pudo cargar el generador QR.";
+          return;
+        }
+        new QRCode($("#qr-code"), { text: "TRABAJO:" + job.id, width: 150, height: 150, colorDark: "#173e31", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.H });
+      }
+
+      function recordJobScan(rawCode) {
+        const code = (rawCode || "").trim();
+        if (!code) {
+          showNotice("Escanea o escribe el código del trabajo.", true);
+          return;
+        }
+        const normalized = code.replace(/^TRABAJO:/i, "").trim().toLocaleLowerCase("es-MX");
+        const job = state.upholsteryJobs.find((item) =>
+          item.id.toLocaleLowerCase("es-MX") === normalized ||
+          item.code.toLocaleLowerCase("es-MX") === normalized
+        );
+        if (!job) {
+          showNotice("No encontré ese trabajo de tapicería.", true);
+          return;
+        }
+        const employeeId = activeSession && activeSession.role === "worker" ? activeSession.employeeId : null;
+        const record = {
+          id: createId(),
+          jobId: job.id,
+          employeeId,
+          timestamp: new Date().toISOString(),
+          date: localDateKey(new Date())
+        };
+        state.upholsteryJobRecords.push(record);
+        job.status = job.status === "pendiente" ? "en-proceso" : job.status;
+        job.updatedAt = record.timestamp;
+        saveState();
+        renderUpholsteryJobs();
+        showNotice("Trabajo registrado: " + job.name + ".");
+      }
+
+      async function startJobScanner(readerId, placeholderId, startId, stopId, instanceName) {
+        if (!window.Html5Qrcode) {
+          showNotice("No se pudo cargar el lector QR.", true);
+          return;
+        }
+        let instance = instanceName === "admin" ? jobScanner : workerJobScanner;
+        if (instance && instance.isScanning) return;
+        const reader = $("#" + readerId);
+        reader.hidden = false;
+        $("#" + placeholderId).hidden = true;
+        $("#" + startId).hidden = true;
+        $("#" + stopId).hidden = false;
+        instance = new Html5Qrcode(readerId);
+        if (instanceName === "admin") jobScanner = instance;
+        else workerJobScanner = instance;
+        try {
+          await instance.start(
+            { facingMode: "environment" },
+            { fps: 10, qrbox: { width: 220, height: 220 } },
+            (decodedText) => {
+              recordJobScan(decodedText);
+            },
+            () => {}
+          );
+        } catch (error) {
+          reader.hidden = true;
+          $("#" + placeholderId).hidden = false;
+          $("#" + startId).hidden = false;
+          $("#" + stopId).hidden = true;
+          showNotice("No se pudo abrir la cámara. Verifica los permisos.", true);
+          if (instanceName === "admin") jobScanner = null;
+          else workerJobScanner = null;
+        }
+      }
+
+      async function stopJobScanner(readerId, placeholderId, startId, stopId, instanceName) {
+        const instance = instanceName === "admin" ? jobScanner : workerJobScanner;
+        if (instance && instance.isScanning) {
+          try {
+            await instance.stop();
+            instance.clear();
+          } catch (_) {}
+        }
+        $("#" + readerId).hidden = true;
+        $("#" + placeholderId).hidden = false;
+        $("#" + startId).hidden = false;
+        $("#" + stopId).hidden = true;
+        if (instanceName === "admin") jobScanner = null;
+        else workerJobScanner = null;
+      }
+
       async function startScanner() {
         if (!window.Html5Qrcode) {
           showNotice("No se pudo cargar el lector QR. Usa el campo para ingresar el código manualmente.", true);
@@ -1578,6 +1796,8 @@
       function showQr(employeeId) {
         const employee = employeeById(employeeId);
         if (!employee) return;
+        $("#qr-title").textContent = "Código QR";
+        $("#qr-description").textContent = "Código personal para marcar asistencia.";
         $("#qr-code").innerHTML = "";
         $("#qr-employee-name").textContent = employee.name;
         $("#qr-employee-code").textContent = employee.code + (employee.area ? " · " + employee.area : "");
@@ -1666,6 +1886,9 @@
       $$(".nav-button").forEach((button) => button.addEventListener("click", () => {
         $$(".nav-button").forEach((item) => item.classList.toggle("active", item === button));
         $$(".page").forEach((page) => page.classList.toggle("active", page.id === "page-" + button.dataset.page));
+        if (button.dataset.page !== "upholstery" && jobScanner) {
+          stopJobScanner("admin-job-reader", "job-scanner-placeholder", "start-job-scan", "stop-job-scan", "admin");
+        }
       }));
 
       $$("[data-calendar-shift]").forEach((button) => button.addEventListener("click", () => {
@@ -1831,8 +2054,8 @@
           showNotice("El sueldo semanal debe ser una cantidad válida.", true);
           return;
         }
-        if (workplace !== "tienda" && workplace !== "taller") {
-          showNotice("Selecciona si el trabajador pertenece a Tienda o Taller.", true);
+        if (!["tienda", "taller", "tapiceria"].includes(workplace)) {
+          showNotice("Selecciona la sección del trabajador.", true);
           return;
         }
         const existing = state.accounts.find((account) => account.employeeId === employeeId);
@@ -1925,6 +2148,54 @@
           state.loans = previousLoans;
           showNotice("No se pudo eliminar el préstamo: " + error.message, true);
         }
+      });
+
+      $("#add-upholstery-job").addEventListener("click", () => {
+        $("#upholstery-job-form").reset();
+        $("#upholstery-job-modal").classList.add("open");
+        renderUpholsteryJobs();
+      });
+      $("#upholstery-job-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const name = $("#upholstery-job-name").value.trim();
+        if (!name) return;
+        const code = ($("#upholstery-job-code").value.trim().toUpperCase() || nextJobCode());
+        if (state.upholsteryJobs.some((job) => job.code.toLocaleLowerCase("es-MX") === code.toLocaleLowerCase("es-MX"))) {
+          showNotice("Ese código ya pertenece a otro trabajo.", true);
+          return;
+        }
+        const now = new Date().toISOString();
+        state.upholsteryJobs.push({
+          id: createId(),
+          code,
+          name,
+          assigneeId: $("#upholstery-job-assignee").value || null,
+          status: "pendiente",
+          createdAt: now,
+          updatedAt: now
+        });
+        saveState();
+        $("#upholstery-job-modal").classList.remove("open");
+        renderUpholsteryJobs();
+        showNotice("Trabajo creado y listo para generar su QR.");
+      });
+      $("#upholstery-job-body").addEventListener("click", (event) => {
+        const qrButton = event.target.closest(".show-job-qr");
+        if (qrButton) showJobQr(qrButton.dataset.id);
+      });
+      $("#start-job-scan").addEventListener("click", () => startJobScanner("admin-job-reader", "job-scanner-placeholder", "start-job-scan", "stop-job-scan", "admin"));
+      $("#stop-job-scan").addEventListener("click", () => stopJobScanner("admin-job-reader", "job-scanner-placeholder", "start-job-scan", "stop-job-scan", "admin"));
+      $("#manual-job-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        recordJobScan($("#manual-job-code").value);
+        $("#manual-job-code").value = "";
+      });
+      $("#start-worker-job-scan").addEventListener("click", () => startJobScanner("worker-job-reader", "worker-job-placeholder", "start-worker-job-scan", "stop-worker-job-scan", "worker"));
+      $("#stop-worker-job-scan").addEventListener("click", () => stopJobScanner("worker-job-reader", "worker-job-placeholder", "start-worker-job-scan", "stop-worker-job-scan", "worker"));
+      $("#manual-worker-job-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        recordJobScan($("#manual-worker-job-code").value);
+        $("#manual-worker-job-code").value = "";
       });
 
       $("#manual-form").addEventListener("submit", (event) => {
@@ -2028,7 +2299,7 @@
             if (role === "worker") {
               const selectedWorkplace = $('input[name="auth-workplace"]:checked').value;
               if (!employee.workplace) {
-                showAuthError("Tu acceso aún no está asignado a Tienda o Taller. Pide al administrador que lo configure.");
+                showAuthError("Tu acceso aún no tiene una sección asignada. Pide al administrador que lo configure.");
                 return;
               }
               if (employee.workplace !== selectedWorkplace) {
@@ -2066,6 +2337,7 @@
 
       $("#logout-button").addEventListener("click", async () => {
         if (scanner) await stopScanner();
+        if (jobScanner) await stopJobScanner("admin-job-reader", "job-scanner-placeholder", "start-job-scan", "stop-job-scan", "admin");
         $$(".modal-backdrop.open").forEach((modal) => modal.classList.remove("open"));
         sessionStorage.removeItem(SESSION_KEY);
         const config = readAuthConfig();
@@ -2073,6 +2345,7 @@
         showLogin();
       });
       $("#worker-logout-button").addEventListener("click", () => {
+        if (workerJobScanner) stopJobScanner("worker-job-reader", "worker-job-placeholder", "start-worker-job-scan", "stop-worker-job-scan", "worker");
         sessionStorage.removeItem(SESSION_KEY);
         showLogin();
       });
