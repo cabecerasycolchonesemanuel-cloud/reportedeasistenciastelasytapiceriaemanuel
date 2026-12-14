@@ -279,6 +279,10 @@
     .worker-week-job strong { display: block; font-size: 12px; }
     .worker-week-job span { display: block; color: var(--muted); font-size: 10px; margin-top: 3px; }
     .worker-week-job time { color: var(--green); font-size: 10px; font-weight: 700; white-space: nowrap; }
+    .worker-week-job-actions { display: grid; gap: 7px; justify-items: end; }
+    .worker-week-job-actions .button { padding: 8px 9px; white-space: nowrap; }
+    .worker-job-photo { width: 68px; height: 68px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
+    .finish-photo-preview { width: 100%; max-height: 280px; object-fit: contain; border: 1px solid var(--line); border-radius: 10px; background: #f7faf7; }
     .logout-button { margin-top: 12px; color: #d3e1d9; border: 0; background: transparent; padding: 11px 12px; border-radius: 9px; text-align: left; font-size: 12px; }
     .logout-button:hover { color: #fff; background: rgba(255,255,255,.12); }
     @media (max-width: 1000px) {
@@ -674,6 +678,7 @@
               <button class="button button-secondary" type="submit">Registrar</button>
             </div>
           </form>
+          <input id="worker-job-photo-input" type="file" accept="image/*" capture="environment" hidden>
         </section>
         <section class="calendar-widget" aria-labelledby="worker-week-jobs-title">
           <h2 id="worker-week-jobs-title">Mis trabajos de la semana</h2>
@@ -723,6 +728,13 @@
         </div>
         <div class="modal-actions"><button type="button" class="button button-secondary" data-close="upholstery-job-modal">Cancelar</button><button type="submit" class="button button-primary">Crear trabajo</button></div>
       </form>
+    </div>
+  </div>
+  <div class="modal-backdrop" id="finish-job-modal" role="dialog" aria-modal="true" aria-labelledby="finish-job-modal-title">
+    <div class="modal">
+      <div class="modal-heading"><div><h2 id="finish-job-modal-title">Foto del trabajo terminado</h2><p class="panel-description" id="finish-job-description"></p></div><button class="close-button" data-close="finish-job-modal" aria-label="Cerrar">×</button></div>
+      <img class="finish-photo-preview" id="finish-job-photo-preview" alt="Vista previa del trabajo terminado">
+      <div class="modal-actions"><button type="button" class="button button-secondary" data-close="finish-job-modal">Cancelar</button><button type="button" class="button button-primary" id="confirm-finish-job">Terminar trabajo</button></div>
     </div>
   </div>
   <div class="notice" id="notice" role="status" aria-live="polite"></div>
@@ -815,6 +827,8 @@
       let workerJobScanner = null;
       let lastScanned = { code: "", at: 0 };
       let lastJobScanned = { code: "", at: 0 };
+      let pendingFinishJobId = null;
+      let pendingFinishPhoto = null;
       let noticeTimer;
       let activeSession = null;
       let arrivalRefreshMinute = "";
@@ -931,12 +945,97 @@
           .filter((record) => record.employeeId === employeeId && dateSet.has(record.date))
           .slice()
           .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+        const seen = new Set();
         $("#worker-week-jobs-list").innerHTML = records.map((record) => {
+          if (seen.has(record.jobId)) return "";
+          seen.add(record.jobId);
           const job = state.upholsteryJobs.find((item) => item.id === record.jobId);
           if (!job) return "";
-          return `<article class="worker-week-job"><div><strong>${escapeHtml(job.name)}</strong><span>${escapeHtml(job.code)} · ${escapeHtml(formatDate(record.date))}</span></div><time>${escapeHtml(formatTime(record.timestamp))}</time></article>`;
+          const completed = job.status === "completado";
+          const photo = record.finishPhoto || job.finishPhoto;
+          return `<article class="worker-week-job">
+            <div><strong>${escapeHtml(job.name)}</strong><span>${escapeHtml(job.code)} · ${escapeHtml(formatDate(record.date))}</span></div>
+            <div class="worker-week-job-actions">
+              ${photo ? `<img class="worker-job-photo" src="${photo}" alt="Foto de ${escapeHtml(job.name)}">` : ""}
+              ${completed ? `<time>✓ Terminado</time>` : `<button class="button button-primary finish-worker-job" type="button" data-id="${escapeHtml(job.id)}">Terminar trabajo</button>`}
+            </div>
+          </article>`;
         }).join("");
         $("#worker-week-jobs-empty").hidden = records.length > 0;
+      }
+
+      function resizeJobPhoto(file) {
+        return new Promise((resolve, reject) => {
+          if (!file || !file.type.startsWith("image/")) {
+            reject(new Error("Selecciona una foto válida."));
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = () => {
+            const image = new Image();
+            image.onload = () => {
+              const maxSize = 1280;
+              const scale = Math.min(1, maxSize / Math.max(image.width, image.height));
+              const canvas = document.createElement("canvas");
+              canvas.width = Math.max(1, Math.round(image.width * scale));
+              canvas.height = Math.max(1, Math.round(image.height * scale));
+              canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+              resolve(canvas.toDataURL("image/jpeg", 0.78));
+            };
+            image.onerror = () => reject(new Error("No se pudo leer la foto."));
+            image.src = reader.result;
+          };
+          reader.onerror = () => reject(new Error("No se pudo cargar la foto."));
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function openFinishJobPhoto(jobId) {
+        if (!activeSession || activeSession.role !== "worker") return;
+        const job = state.upholsteryJobs.find((item) => item.id === jobId);
+        if (!job) return;
+        if (job.status === "completado") {
+          showNotice("Este trabajo ya fue terminado.", true);
+          return;
+        }
+        pendingFinishJobId = jobId;
+        pendingFinishPhoto = null;
+        $("#worker-job-photo-input").value = "";
+        $("#worker-job-photo-input").click();
+      }
+
+      async function confirmFinishWorkerJob() {
+        if (!pendingFinishJobId || !pendingFinishPhoto) {
+          showNotice("Toma o selecciona una foto para terminar el trabajo.", true);
+          return;
+        }
+        const employeeId = activeSession && activeSession.role === "worker" ? activeSession.employeeId : null;
+        const job = state.upholsteryJobs.find((item) => item.id === pendingFinishJobId);
+        if (!job || !employeeId) return;
+        const now = new Date().toISOString();
+        job.status = "completado";
+        job.finishPhoto = pendingFinishPhoto;
+        job.finishedAt = now;
+        job.updatedAt = now;
+        const record = state.upholsteryJobRecords
+          .filter((item) => item.jobId === job.id && item.employeeId === employeeId)
+          .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))[0];
+        if (record) {
+          record.finishPhoto = pendingFinishPhoto;
+          record.finishedAt = now;
+        }
+        try {
+          saveState();
+          $("#finish-job-modal").classList.remove("open");
+          renderUpholsteryJobs();
+          renderWorkerWeeklyJobs(employeeId);
+          pendingFinishJobId = null;
+          pendingFinishPhoto = null;
+          showNotice("Trabajo terminado y foto registrada.");
+        } catch (error) {
+          job.status = "en-proceso";
+          showNotice("No se pudo guardar la foto: " + error.message, true);
+        }
       }
 
       function showApp(userSession) {
@@ -1701,7 +1800,10 @@
         assigneeSelect.innerHTML = '<option value="">Sin asignar</option>' +
           state.employees
             .filter((employee) => employee.workplace === "tapiceria")
-            .map((employee) => `<option value="${escapeHtml(employee.id)}">${escapeHtml(employee.name)} · ${escapeHtml(employee.code)}</option>`)
+            .map((employee) => {
+              const active = getActiveWorkerJob(employee.id);
+              return `<option value="${escapeHtml(employee.id)}"${active ? " disabled" : ""}>${escapeHtml(employee.name)} · ${escapeHtml(employee.code)}${active ? " · Trabajo activo" : ""}</option>`;
+            })
             .join("");
         if (state.employees.some((employee) => employee.id === currentAssignee)) assigneeSelect.value = currentAssignee;
 
@@ -1710,7 +1812,8 @@
         $("#upholstery-job-body").innerHTML = jobs.map((job) => {
           const assignee = employeeById(job.assigneeId);
           const status = job.status === "completado" ? "Completado" : job.status === "en-proceso" ? "En proceso" : "Pendiente";
-          return `<tr><td><strong>${escapeHtml(job.name)}</strong><span class="person-id">${escapeHtml(job.code)}${assignee ? " · " + escapeHtml(assignee.name) : ""}</span></td><td>${escapeHtml(status)}</td><td>${escapeHtml(formatTime(job.updatedAt))}</td><td><button class="button button-secondary show-job-qr" type="button" data-id="${escapeHtml(job.id)}">Mostrar QR</button></td></tr>`;
+          const photo = job.finishPhoto ? `<img class="worker-job-photo" src="${job.finishPhoto}" alt="Trabajo terminado">` : "";
+          return `<tr><td><strong>${escapeHtml(job.name)}</strong><span class="person-id">${escapeHtml(job.code)}${assignee ? " · " + escapeHtml(assignee.name) : ""}</span></td><td>${escapeHtml(status)}${photo}</td><td>${escapeHtml(formatTime(job.updatedAt))}</td><td><button class="button button-secondary show-job-qr" type="button" data-id="${escapeHtml(job.id)}">Mostrar QR</button></td></tr>`;
         }).join("");
         $("#upholstery-job-empty").hidden = jobs.length > 0;
       }
@@ -1729,6 +1832,17 @@
           return;
         }
         new QRCode($("#qr-code"), { text: "TRABAJO:" + job.code, width: 150, height: 150, colorDark: "#173e31", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.H });
+      }
+
+      function getActiveWorkerJob(employeeId) {
+        if (!employeeId) return null;
+        return state.upholsteryJobs.find((job) => {
+          if (job.status === "completado") return false;
+          if (job.assigneeId && job.assigneeId !== employeeId) return false;
+          return state.upholsteryJobRecords.some((record) =>
+            record.jobId === job.id && record.employeeId === employeeId
+          ) || (job.assigneeId === employeeId && job.status === "en-proceso");
+        }) || null;
       }
 
       function recordJobScan(rawCode) {
@@ -1755,6 +1869,30 @@
           return;
         }
         const employeeId = activeSession && activeSession.role === "worker" ? activeSession.employeeId : null;
+        if (employeeId) {
+          const activeJob = getActiveWorkerJob(employeeId);
+          if (activeJob && activeJob.id !== job.id) {
+            showNotice("Termina el trabajo " + activeJob.code + " con una foto antes de escanear otro.", true);
+            return;
+          }
+          if (activeJob && activeJob.id === job.id) {
+            showNotice("Este trabajo ya está en proceso. Termínalo con una foto.", true);
+            return;
+          }
+          if (job.status === "completado") {
+            showNotice("Este trabajo ya fue terminado.", true);
+            return;
+          }
+          if (job.assigneeId && job.assigneeId !== employeeId) {
+            showNotice("Este trabajo está asignado a otro empleado.", true);
+            return;
+          }
+          if (job.status === "en-proceso" && job.assigneeId && job.assigneeId !== employeeId) {
+            showNotice("Este trabajo ya está en proceso por otra persona.", true);
+            return;
+          }
+          job.assigneeId = employeeId;
+        }
         const record = {
           id: createId(),
           jobId: job.id,
@@ -1980,6 +2118,28 @@
           }
         });
       });
+
+      $("#worker-week-jobs-list").addEventListener("click", (event) => {
+        const button = event.target.closest(".finish-worker-job");
+        if (button) openFinishJobPhoto(button.dataset.id);
+      });
+
+      $("#worker-job-photo-input").addEventListener("change", async (event) => {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+        try {
+          pendingFinishPhoto = await resizeJobPhoto(file);
+          const job = state.upholsteryJobs.find((item) => item.id === pendingFinishJobId);
+          $("#finish-job-description").textContent = job ? job.name + " · " + job.code : "Confirma el trabajo terminado.";
+          $("#finish-job-photo-preview").src = pendingFinishPhoto;
+          $("#finish-job-modal").classList.add("open");
+        } catch (error) {
+          pendingFinishPhoto = null;
+          showNotice(error.message, true);
+        }
+      });
+
+      $("#confirm-finish-job").addEventListener("click", confirmFinishWorkerJob);
 
       $$("[data-calendar-shift]").forEach((button) => button.addEventListener("click", () => {
         const selected = new Date(calendarSelectedDate + "T12:00:00");
@@ -2254,12 +2414,20 @@
           showNotice("Ese código ya pertenece a otro trabajo.", true);
           return;
         }
+        const assigneeId = $("#upholstery-job-assignee").value || null;
+        if (assigneeId) {
+          const activeJob = getActiveWorkerJob(assigneeId);
+          if (activeJob) {
+            showNotice("Este empleado tiene el trabajo " + activeJob.code + " activo. Debe terminarlo con una foto.", true);
+            return;
+          }
+        }
         const now = new Date().toISOString();
         state.upholsteryJobs.push({
           id: createId(),
           code,
           name,
-          assigneeId: $("#upholstery-job-assignee").value || null,
+          assigneeId,
           status: "pendiente",
           createdAt: now,
           updatedAt: now
