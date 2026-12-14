@@ -268,6 +268,17 @@
     .job-scanner h2 { font-size: 15px; }
     .job-scanner-box { min-height: 210px; border: 1px dashed #cbd8ce; border-radius: 10px; overflow: hidden; margin-top: 12px; }
     #worker-job-reader { width: 100%; }
+    .worker-view { display: none; }
+    .worker-view.active { display: block; }
+    .worker-mobile-nav { display: flex; gap: 5px; margin: 18px -8px 12px; padding: 8px; background: #edf3ee; border-radius: 12px; }
+    .worker-nav-button { flex: 1; min-width: 0; border: 0; border-radius: 9px; background: transparent; color: #617168; padding: 9px 4px 7px; font-size: 10px; font-weight: 700; }
+    .worker-nav-button span { display: block; font-size: 17px; margin-bottom: 3px; }
+    .worker-nav-button.active { background: #fff; color: var(--green); box-shadow: 0 3px 10px rgba(27,46,37,.08); }
+    .worker-week-list { display: grid; gap: 8px; margin-top: 12px; }
+    .worker-week-job { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; text-align: left; border: 1px solid var(--line); border-radius: 10px; padding: 11px; background: #fbfcfb; }
+    .worker-week-job strong { display: block; font-size: 12px; }
+    .worker-week-job span { display: block; color: var(--muted); font-size: 10px; margin-top: 3px; }
+    .worker-week-job time { color: var(--green); font-size: 10px; font-weight: 700; white-space: nowrap; }
     .logout-button { margin-top: 12px; color: #d3e1d9; border: 0; background: transparent; padding: 11px 12px; border-radius: 9px; text-align: left; font-size: 12px; }
     .logout-button:hover { color: #fff; background: rgba(255,255,255,.12); }
     @media (max-width: 1000px) {
@@ -278,6 +289,27 @@
       .stat-card { padding: 15px; }
     }
     @media (max-width: 760px) {
+      .worker-screen { place-items: start center; padding: 0; background: var(--canvas); }
+      .worker-card { width: 100%; max-width: none; min-height: 100vh; border: 0; border-radius: 0; box-shadow: none; padding: 18px 14px 92px; text-align: left; }
+      .worker-card .auth-brand { margin-bottom: 16px; }
+      .worker-card h1 { font-size: 21px; }
+      .worker-card .subtitle { margin-bottom: 14px; }
+      .arrival-timer-card { margin: 14px 0; }
+      .worker-mobile-nav {
+        position: fixed;
+        left: 8px;
+        right: 8px;
+        bottom: 8px;
+        z-index: 30;
+        margin: 0;
+        padding: 7px 5px max(7px, env(safe-area-inset-bottom));
+        border: 1px solid var(--line);
+        box-shadow: 0 8px 28px rgba(27,46,37,.16);
+      }
+      .worker-nav-button { font-size: 9px; }
+      .worker-qr { min-height: 190px; }
+      .job-scanner-box { min-height: 190px; }
+      .calendar-widget, .arrival-chat { margin: 0; }
       .loan-card { grid-template-columns: 1fr auto; }
       .loan-card .loan-amount { grid-column: 1; }
       .shell { display: block; }
@@ -604,35 +636,53 @@
       <div class="eyebrow">Acceso de trabajador</div>
       <h1 id="worker-name"></h1>
       <p class="subtitle" id="worker-details">Muestra este código al administrador para registrar tu asistencia.</p>
-      <section class="arrival-timer-card" id="arrival-timer-card" data-state="waiting" aria-labelledby="arrival-timer-title">
-        <h2 id="arrival-timer-title">Tolerancia de llegada · 10 minutos</h2>
-        <output id="arrival-timer-countdown" role="timer" aria-live="off">10:00</output>
-        <p id="arrival-timer-message">La tolerancia comienza a las 09:00.</p>
+      <nav class="worker-mobile-nav" aria-label="Menú del empleado">
+        <button class="worker-nav-button active" type="button" data-worker-view="qr"><span>▦</span>Mi QR</button>
+        <button class="worker-nav-button" type="button" data-worker-view="upholstery" id="worker-nav-upholstery" hidden><span>▣</span>Tapicería</button>
+        <button class="worker-nav-button" type="button" data-worker-view="notice"><span>◷</span>Avisos</button>
+        <button class="worker-nav-button" type="button" data-worker-view="calendar"><span>▦</span>Calendario</button>
+        <button class="worker-nav-button" type="button" id="worker-logout-button"><span>↪</span>Salir</button>
+      </nav>
+      <section class="worker-view active" data-worker-section="qr">
+        <section class="arrival-timer-card" id="arrival-timer-card" data-state="waiting" aria-labelledby="arrival-timer-title">
+          <h2 id="arrival-timer-title">Tolerancia de llegada · 10 minutos</h2>
+          <output id="arrival-timer-countdown" role="timer" aria-live="off">10:00</output>
+          <p id="arrival-timer-message">La tolerancia comienza a las 09:00.</p>
+        </section>
+        <div class="worker-qr" id="worker-qr"></div>
       </section>
-      <div class="worker-qr" id="worker-qr"></div>
-      <section class="job-scanner" id="worker-job-scanner" aria-labelledby="worker-job-scanner-title" hidden>
-        <h2 id="worker-job-scanner-title">Escanear trabajo de tapicería</h2>
-        <p class="panel-description">Registra el trabajo que estás realizando. No se muestra el pago.</p>
-        <div class="job-scanner-box">
-          <div id="worker-job-placeholder" class="scanner-placeholder">
-            <div class="scan-symbol">⌗</div>
-            <strong>Escáner listo</strong>
-            <span>Escanea el QR del trabajo asignado.</span>
+      <section class="worker-view" data-worker-section="upholstery" id="worker-job-scanner" hidden>
+        <section class="job-scanner" aria-labelledby="worker-job-scanner-title">
+          <h2 id="worker-job-scanner-title">Escanear trabajo de tapicería</h2>
+          <p class="panel-description">Registra el trabajo que estás realizando. No se muestra el pago.</p>
+          <div class="job-scanner-box">
+            <div id="worker-job-placeholder" class="scanner-placeholder">
+              <div class="scan-symbol">⌗</div>
+              <strong>Escáner listo</strong>
+              <span>Escanea el QR del trabajo asignado.</span>
+            </div>
+            <div id="worker-job-reader" hidden></div>
           </div>
-          <div id="worker-job-reader" hidden></div>
-        </div>
-        <div class="scanner-actions">
-          <button id="start-worker-job-scan" class="button button-primary" type="button">▣ &nbsp; Abrir cámara</button>
-          <button id="stop-worker-job-scan" class="button button-secondary" type="button" hidden>Detener</button>
-        </div>
-        <form class="manual-entry" id="manual-worker-job-form">
-          <label for="manual-worker-job-code">Código del trabajo</label>
-          <div class="input-row">
-            <input id="manual-worker-job-code" autocomplete="off" placeholder="Código QR del trabajo">
-            <button class="button button-secondary" type="submit">Registrar</button>
+          <div class="scanner-actions">
+            <button id="start-worker-job-scan" class="button button-primary" type="button">▣ &nbsp; Abrir cámara</button>
+            <button id="stop-worker-job-scan" class="button button-secondary" type="button" hidden>Detener</button>
           </div>
-        </form>
+          <form class="manual-entry" id="manual-worker-job-form">
+            <label for="manual-worker-job-code">Código del trabajo</label>
+            <div class="input-row">
+              <input id="manual-worker-job-code" autocomplete="off" placeholder="Código QR del trabajo">
+              <button class="button button-secondary" type="submit">Registrar</button>
+            </div>
+          </form>
+        </section>
+        <section class="calendar-widget" aria-labelledby="worker-week-jobs-title">
+          <h2 id="worker-week-jobs-title">Mis trabajos de la semana</h2>
+          <p class="panel-description" id="worker-week-jobs-period"></p>
+          <div class="worker-week-list" id="worker-week-jobs-list"></div>
+          <div class="empty-state" id="worker-week-jobs-empty">Todavía no has registrado trabajos esta semana.</div>
+        </section>
       </section>
+      <section class="worker-view" data-worker-section="calendar">
       <section class="calendar-widget" aria-labelledby="worker-calendar-title">
         <h2 id="worker-calendar-title">Calendario del equipo</h2>
         <div class="calendar-toolbar">
@@ -646,6 +696,8 @@
         <div class="calendar-event-list" id="worker-calendar-events"></div>
         <div class="empty-state" id="worker-calendar-empty">No hay actividades programadas para este día.</div>
       </section>
+      </section>
+      <section class="worker-view" data-worker-section="notice">
       <section class="arrival-chat" aria-labelledby="arrival-chat-title">
         <h2 id="arrival-chat-title">Avisar que llegaré tarde</h2>
         <div class="chat-log" id="arrival-chat-log" role="log" aria-live="polite"></div>
@@ -656,7 +708,7 @@
         </form>
         <p class="arrival-chat-note">Tu hora programada de hoy se actualizará. La hora real de entrada se guardará cuando marques con el QR.</p>
       </section>
-      <button class="button button-secondary auth-submit" id="worker-logout-button" type="button">Cerrar sesión</button>
+      </section>
     </div>
   </section>
 
@@ -859,6 +911,34 @@
         else $("#auth-email").focus();
       }
 
+      function switchWorkerView(viewName) {
+        $$(".worker-nav-button[data-worker-view]").forEach((button) => {
+          button.classList.toggle("active", button.dataset.workerView === viewName);
+        });
+        $$(".worker-view").forEach((section) => {
+          section.classList.toggle("active", section.dataset.workerSection === viewName);
+        });
+        if (viewName === "upholstery" && workerJobScanner && workerJobScanner.isScanning) return;
+      }
+
+      function renderWorkerWeeklyJobs(employeeId) {
+        const period = getWorkdaysElapsed();
+        const endDate = period.dates[period.dates.length - 1] || period.monday;
+        $("#worker-week-jobs-period").textContent =
+          formatDate(period.monday) + " — " + formatDate(endDate) + " · Trabajos registrados";
+        const dateSet = new Set(period.dates);
+        const records = state.upholsteryJobRecords
+          .filter((record) => record.employeeId === employeeId && dateSet.has(record.date))
+          .slice()
+          .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+        $("#worker-week-jobs-list").innerHTML = records.map((record) => {
+          const job = state.upholsteryJobs.find((item) => item.id === record.jobId);
+          if (!job) return "";
+          return `<article class="worker-week-job"><div><strong>${escapeHtml(job.name)}</strong><span>${escapeHtml(job.code)} · ${escapeHtml(formatDate(record.date))}</span></div><time>${escapeHtml(formatTime(record.timestamp))}</time></article>`;
+        }).join("");
+        $("#worker-week-jobs-empty").hidden = records.length > 0;
+      }
+
       function showApp(userSession) {
         activeSession = userSession;
         $("#auth-screen").hidden = true;
@@ -884,7 +964,11 @@
           } else {
             new QRCode($("#worker-qr"), { text: "ASISTENCIA:" + employee.id, width: 180, height: 180, colorDark: "#173e31", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.H });
           }
-          $("#worker-job-scanner").hidden = employee.workplace !== "tapiceria";
+          const isUpholstery = employee.workplace === "tapiceria";
+          $("#worker-nav-upholstery").hidden = !isUpholstery;
+          $("#worker-job-scanner").hidden = !isUpholstery;
+          switchWorkerView("qr");
+          if (isUpholstery) renderWorkerWeeklyJobs(employee.id);
           renderEmployeeChat(employee.id);
           renderArrivalTimer();
           renderCalendarViews();
@@ -1683,6 +1767,7 @@
         job.updatedAt = record.timestamp;
         saveState();
         renderUpholsteryJobs();
+        if (employeeId) renderWorkerWeeklyJobs(employeeId);
         showNotice("Trabajo registrado: " + job.name + ".");
       }
 
@@ -1886,6 +1971,15 @@
           stopJobScanner("admin-job-reader", "job-scanner-placeholder", "start-job-scan", "stop-job-scan", "admin");
         }
       }));
+
+      $$(".worker-nav-button[data-worker-view]").forEach((button) => {
+        button.addEventListener("click", () => {
+          switchWorkerView(button.dataset.workerView);
+          if (button.dataset.workerView !== "upholstery" && workerJobScanner) {
+            stopJobScanner("worker-job-reader", "worker-job-placeholder", "start-worker-job-scan", "stop-worker-job-scan", "worker");
+          }
+        });
+      });
 
       $$("[data-calendar-shift]").forEach((button) => button.addEventListener("click", () => {
         const selected = new Date(calendarSelectedDate + "T12:00:00");
