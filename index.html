@@ -202,6 +202,12 @@
     .weekly-pay-panel { margin-top: 18px; }
     .pay-remaining { color: #236744; background: #e8f4eb; border-radius: 20px; padding: 5px 8px; font-size: 9px; font-weight: 700; }
     .pay-negative { color: #a2403d; background: #fff0ef; border-radius: 20px; padding: 5px 8px; font-size: 9px; font-weight: 700; }
+    .weekly-closure { margin-top: 18px; }
+    .closure-list { display: grid; gap: 10px; }
+    .closure-card { border: 1px solid var(--line); border-radius: 10px; padding: 13px; background: #fff; }
+    .closure-card summary { display: flex; justify-content: space-between; align-items: center; gap: 10px; cursor: pointer; font-size: 12px; font-weight: 700; }
+    .closure-card summary span { color: var(--muted); font-size: 10px; font-weight: 500; }
+    .closure-table { margin-top: 12px; }
     .icon-button { border: 0; background: transparent; color: var(--green); border-radius: 7px; padding: 7px; }
     .icon-button:hover { background: #edf4ee; }
     .icon-button.delete { color: var(--red); }
@@ -467,6 +473,7 @@
         <section class="panel weekly-pay-panel">
           <div class="panel-header">
             <div><h2>Sueldo semanal por trabajador</h2><p class="panel-description" id="weekly-pay-period"></p></div>
+            <button type="button" class="button button-primary" id="finalize-week">Finalizar semana</button>
           </div>
           <div class="table-wrap">
             <table>
@@ -475,6 +482,11 @@
             </table>
             <div id="weekly-pay-empty" class="empty-state">No hay trabajadores registrados.</div>
           </div>
+        </section>
+        <section class="panel weekly-closure">
+          <div class="panel-header"><div><h2>Cierres semanales</h2><p class="panel-description">Resumen guardado de faltas y préstamos por trabajador.</p></div></div>
+          <div class="closure-list" id="weekly-closures-list"></div>
+          <div class="empty-state" id="weekly-closures-empty">Todavía no se ha finalizado ninguna semana.</div>
         </section>
       </section>
 
@@ -659,7 +671,7 @@
       const $ = (selector) => document.querySelector(selector);
       const $$ = (selector) => Array.from(document.querySelectorAll(selector));
       const today = localDateKey(new Date());
-      let state = { employees: [], records: [], accounts: [], arrivalNotices: [], calendarEvents: [], loans: [] };
+      let state = { employees: [], records: [], accounts: [], arrivalNotices: [], calendarEvents: [], loans: [], weeklyClosures: [] };
       let calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
       let calendarSelectedDate = today;
       let scanner = null;
@@ -692,7 +704,8 @@
             })) : [],
             arrivalNotices: Array.isArray(parsed.arrivalNotices) ? parsed.arrivalNotices : [],
             calendarEvents: Array.isArray(parsed.calendarEvents) ? parsed.calendarEvents : [],
-            loans: Array.isArray(parsed.loans) ? parsed.loans : []
+            loans: Array.isArray(parsed.loans) ? parsed.loans : [],
+            weeklyClosures: Array.isArray(parsed.weeklyClosures) ? parsed.weeklyClosures : []
           };
         } catch (error) {
           showNotice("No se pudieron cargar los datos guardados: " + error.message, true);
@@ -1250,6 +1263,103 @@
           }).join("");
         $("#weekly-pay-body").innerHTML = payrollRows;
         $("#weekly-pay-empty").hidden = payrollRows.length > 0;
+        renderWeeklyClosures();
+      }
+
+      function createWeeklyClosure() {
+        const now = new Date();
+        const period = getWorkdaysElapsed();
+        const endDate = period.dates[period.dates.length - 1] || period.monday;
+        const todayKey = localDateKey(now);
+        const adminIds = new Set(state.accounts.filter((account) => account.role === "admin").map((account) => account.employeeId));
+        const entryDays = new Set(state.records
+          .filter((record) => record.type === "entrada")
+          .map((record) => record.employeeId + ":" + record.date));
+        const loans = state.loans.filter((loan) => period.dates.includes(loan.date));
+        const employees = state.employees
+          .filter((employee) => !adminIds.has(employee.id))
+          .map((employee) => {
+            const absences = period.dates.filter((date) => {
+              if (entryDays.has(employee.id + ":" + date)) return false;
+              return date !== todayKey || now >= getDailyArrivalInfo(employee.id, now).deadlineAt;
+            });
+            const employeeLoans = loans.filter((loan) => loan.employeeId === employee.id);
+            const loanAmount = employeeLoans.reduce((sum, loan) => sum + Number(loan.amount || 0), 0);
+            const salary = Number(employee.salary || 0);
+            return {
+              employeeId: employee.id,
+              name: employee.name,
+              code: employee.code,
+              salary,
+              absences,
+              loanCount: employeeLoans.length,
+              loanAmount,
+              remaining: salary - loanAmount
+            };
+          });
+        return {
+          id: createId(),
+          weekStart: period.monday,
+          weekEnd: endDate,
+          savedAt: now.toISOString(),
+          employees
+        };
+      }
+
+      function renderWeeklyClosures() {
+        const closures = state.weeklyClosures
+          .slice()
+          .sort((a, b) => new Date(b.savedAt) - new Date(a.savedAt));
+        $("#weekly-closures-list").innerHTML = closures.map((closure) => {
+          const rows = closure.employees.map((employee) => {
+            const absenceList = employee.absences.length
+              ? employee.absences.map(formatWeekday).join(", ")
+              : "Sin faltas";
+            return `<tr>
+              <td><div class="person-name">${escapeHtml(employee.name)}</div><div class="person-id">${escapeHtml(employee.code)}</div></td>
+              <td>${employee.absences.length}<small>${escapeHtml(absenceList)}</small></td>
+              <td>${employee.loanCount}</td>
+              <td>${escapeHtml(formatCurrency(employee.loanAmount))}</td>
+              <td>${escapeHtml(formatCurrency(employee.salary))}</td>
+              <td><span class="${employee.remaining < 0 ? "pay-negative" : "pay-remaining"}">${escapeHtml(formatCurrency(employee.remaining))}</span></td>
+            </tr>`;
+          }).join("");
+          const loanTotal = closure.employees.reduce((sum, employee) => sum + Number(employee.loanAmount || 0), 0);
+          const absenceTotal = closure.employees.reduce((sum, employee) => sum + employee.absences.length, 0);
+          return `<details class="closure-card">
+            <summary>${escapeHtml(formatDate(closure.weekStart))} — ${escapeHtml(formatDate(closure.weekEnd))}<span>${absenceTotal} faltas · ${escapeHtml(formatCurrency(loanTotal))} prestados</span></summary>
+            <div class="table-wrap closure-table">
+              <table>
+                <thead><tr><th>Trabajador</th><th>Faltas</th><th>Préstamos</th><th>Monto prestado</th><th>Sueldo</th><th>Restante</th></tr></thead>
+                <tbody>${rows}</tbody>
+              </table>
+            </div>
+            <small>Finalizada ${escapeHtml(formatTime(closure.savedAt))}</small>
+          </details>`;
+        }).join("");
+        $("#weekly-closures-empty").hidden = closures.length > 0;
+      }
+
+      function finalizeWeek() {
+        const closure = createWeeklyClosure();
+        const existingIndex = state.weeklyClosures.findIndex((item) => item.weekStart === closure.weekStart);
+        if (existingIndex !== -1 && !window.confirm("Esta semana ya tiene un cierre guardado. ¿Quieres actualizarlo con los datos actuales?")) return;
+        const previousClosures = state.weeklyClosures;
+        if (existingIndex === -1) state.weeklyClosures = previousClosures.concat(closure);
+        else {
+          state.weeklyClosures = previousClosures.slice();
+          state.weeklyClosures[existingIndex] = closure;
+        }
+        try {
+          saveState();
+          renderWeeklyClosures();
+          const details = $$("#weekly-closures-list details");
+          if (details.length) details[0].open = true;
+          showNotice("Semana finalizada. El resumen de faltas y préstamos quedó guardado.");
+        } catch (error) {
+          state.weeklyClosures = previousClosures;
+          showNotice("No se pudo guardar el cierre semanal: " + error.message, true);
+        }
       }
 
       function fillReportPeople() {
@@ -1622,6 +1732,7 @@
         $("#loan-modal").classList.add("open");
         $("#loan-employee").focus();
       });
+      $("#finalize-week").addEventListener("click", finalizeWeek);
       $("#loan-form").addEventListener("submit", (event) => {
         event.preventDefault();
         const employeeId = $("#loan-employee").value;
